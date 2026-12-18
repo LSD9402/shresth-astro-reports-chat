@@ -1,0 +1,14 @@
+services:
+  freellmapi:
+    image: ghcr.io/tashfeenahmed/freellmapi:latest
+    container_name: shresth-freellmapi
+    restart: unless-stopped
+    environment:
+      PORT: "3001"
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set a persistent 64-character hex ENCRYPTION_KEY}
+    ports:
+      - "127.0.0.1:${PORT:-3001}:3001"
+    volumes:
+      - freellmapi-data:/app/server/data
+volumes:
+  freellmapi-data:
