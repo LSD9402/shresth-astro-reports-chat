@@ -4,10 +4,10 @@ An independent Vedic-Jyotish report and chat prototype. Deterministic chart calc
 
 ## What is implemented
 
-- Responsive frontend for birth details, report previews, chart tables, chat, pricing and UPI checkout preview.
+- Responsive white-and-red frontend for birth details, visual D1 Rāśi chart, planetary table, D9 placements, daśā timeline, report, chart Q&A and UPI checkout preview.
 - Calculation API using Astronomy Engine for tropical geocentric planetary positions, a labelled linear Lahiri approximation and mean lunar node.
 - Rāśi signs, degree-in-sign, Nakshatra/Pada/lord, Navāṁśa signs, whole-sign houses, Vimshottari Mahadasha/Antardasha timeline and a small transparent set of Yoga/Dosha indicators.
-- AI-assisted report and Ask Astro chat using an OpenAI-compatible FreeLLMAPI server-side gateway, including a connection test and unified-key configuration.
+- Built-in factual chart summary and chart-fact Q&A work without AI credentials; when FreeLLMAPI is configured, report and chat can use the AI interpretation gateway.
 - Fixed-amount UPI QR preview via UPIPay to `9953580047@ybl`.
 - Health endpoint, syntax checks, unit tests, API input-contract tests and GitHub Actions CI.
 
@@ -29,7 +29,7 @@ npm test
 npm run dev
 ```
 
-Open the local URL printed by Vercel CLI (normally `http://localhost:3000`). The layout preview works without secrets. Chart calculation requires dependencies to be installed; AI requires a FreeLLMAPI URL and unified key; QR generation requires the UPIPay dependency.
+Open the local URL printed by Vercel CLI (normally `http://localhost:3000`). Chart calculations, built-in summary, factual chart Q&A and UPI QR previews work without AI credentials. AI-assisted interpretations require a FreeLLMAPI URL and unified key.
 
 ## Server environment
 
@@ -52,8 +52,8 @@ Follow [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md) for a repeatable test profile an
 - `GET /api/health` — application runtime and dependency/configuration presence; never returns secret values.
 - `GET /api/llm-status` — performs an authenticated `/v1/models` request to verify FreeLLMAPI reachability.
 - `POST /api/calculate` — computes chart data.
-- `POST /api/report` — generates a report through FreeLLMAPI.
-- `POST /api/chat` — answers questions through FreeLLMAPI.
+- `POST /api/report` — generates an AI interpretation through FreeLLMAPI when configured; the frontend provides a factual built-in summary otherwise.
+- `POST /api/chat` — answers chart questions through FreeLLMAPI when configured; the frontend falls back to factual chart lookups otherwise.
 - `POST /api/payment/qr` — returns a UPI QR preview, not a payment confirmation.
 
 ## Deployment architecture
