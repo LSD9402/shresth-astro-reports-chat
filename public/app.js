@@ -154,7 +154,7 @@ function localChartAnswer(question) {
     return chart.ascendant?'Your calculated Ascendant is '+chart.ascendant.sign+' at '+chart.ascendant.degreeFormatted+'. The chart uses whole-sign houses, with this sign as house 1. The Ascendant is sensitive to birth time and location.':'The Ascendant is withheld because the birth time was marked unknown.';
   }
   if(q.includes('nakshatra')||q.includes('nakṣatra')||q.includes('moon')){
-    return 'Your Moon is in '+chart.moon.sign+', in '+chart.moon.nakshatra,+' Nakshatra, Pada '+chart.moon.pada+'. Its Vimshottari starting lord is '+chart.moon.nakshatraLord+'. This is a placement lookup, not a full interpretive reading.';
+    return 'Your Moon is in '+chart.moon.sign+', in '+chart.moon.nakshatra+' Nakshatra, Pada '+chart.moon.pada+'. Its Vimshottari starting lord is '+chart.moon.nakshatraLord+'. This is a placement lookup, not a full interpretive reading.';
   }
   if(q.includes('dasha')||q.includes('daśā')||q.includes('period')||q.includes('antara')){
     const c=chart.dasha.current;
