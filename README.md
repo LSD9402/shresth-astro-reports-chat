@@ -38,7 +38,8 @@ Set values in `.env` locally, or in Vercel Project Settings for deployed environ
 ```dotenv
 FREELLMAPI_BASE_URL=https://your-private-ai-host.example
 FREELLMAPI_API_KEY=your_freellmapi_unified_key
-FREELLMAPI_MODEL=auto
+FREELLMAPI_MODEL=auto:balanced
+FREELLMAPI_REPORT_MODEL=auto:smart
 PAYMENT_VPA=9953580047@ybl
 PAYMENT_NAME=Shresth Astro
 ```
@@ -50,7 +51,7 @@ PAYMENT_NAME=Shresth Astro
 Follow [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md) for a repeatable test profile and smoke-test sequence. Useful endpoints after starting the app:
 
 - `GET /api/health` — application runtime and dependency/configuration presence; never returns secret values.
-- `GET /api/llm-status` — performs an authenticated `/v1/models` request to verify FreeLLMAPI reachability.
+- `GET /api/llm-status` — performs an authenticated `/v1/models` request; gateway reachability does not guarantee provider readiness.
 - `POST /api/calculate` — computes chart data.
 - `POST /api/report` — generates an AI interpretation through FreeLLMAPI when configured; the frontend provides a factual built-in summary otherwise.
 - `POST /api/chat` — answers chart questions through FreeLLMAPI when configured; the frontend falls back to factual chart lookups otherwise.
@@ -60,10 +61,10 @@ Follow [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md) for a repeatable test profile an
 
 - **GitHub**: source repository and CI.
 - **Vercel**: static frontend and Node serverless APIs.
-- **FreeLLMAPI**: separate persistent Docker host with SQLite volume; connect to Vercel only through HTTPS and a restricted network path.
-- **Cloudflare**: DNS/WAF and private access for the FreeLLMAPI admin dashboard.
+- **FreeLLMAPI**: separate persistent Docker host with SQLite volume, provider keys and a configured fallback chain; it is a router, not a free model by itself.
+- **Cloudflare**: use the `cf` / `cloudflared` CLI for the tunnel and DNS setup; protect the admin dashboard with Access.
 
-Vercel and Railway connections are needed to deploy and operate these services from the connected accounts. The application code alone does not provision hosting, add provider keys or deploy the persistent LLM service. Review [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) before making a public paid launch.
+Vercel and Railway connections are needed to deploy and operate these services from the connected accounts. The application code alone does not provision hosting, add provider keys or deploy the persistent LLM service. See [FreeLLMAPI setup](docs/FREELLMAPI_SETUP.md) for the current CLI-based deployment sequence. Review [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) before making a public paid launch.
 
 ## Repository
 
