@@ -22,6 +22,8 @@ function authHeaders() {
   const c = config();
   const headers = { 'content-type': 'application/json' };
   if (c.key) headers.authorization = 'Bearer ' + c.key;
+  if (process.env.QWEN_CF_ACCESS_CLIENT_ID) headers['CF-Access-Client-Id'] = process.env.QWEN_CF_ACCESS_CLIENT_ID;
+  if (process.env.QWEN_CF_ACCESS_CLIENT_SECRET) headers['CF-Access-Client-Secret'] = process.env.QWEN_CF_ACCESS_CLIENT_SECRET;
   return headers;
 }
 
