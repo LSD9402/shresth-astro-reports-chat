@@ -35,7 +35,8 @@ llama-server \
   --ctx-size 32768 \
   --flash-attn \
   --jinja \
-  --api-key "$QWEN_API_KEY"
+  --api-key "$QWEN_API_KEY" \\
+  --alias shresth-qwen38-mtp-q4km
 ```
 
 Check the GPU with `nvidia-smi` and the API with:
@@ -82,7 +83,7 @@ cloudflared tunnel run shresth-qwen
 
 - `QWEN_API_BASE_URL=https://llm.example.com/v1`
 - `QWEN_API_KEY`: the same long random key used by `llama-server --api-key`
-- `QWEN_MODEL`: the model ID expected by the inference server (the default in `.env.example` is the selected model repository and Q4_K_M variant)
+- `QWEN_MODEL=shresth-qwen38-mtp-q4km`: the alias configured on the `llama-server --alias` flag
 - `QWEN_CF_ACCESS_CLIENT_ID`: Cloudflare Access service-token client ID
 - `QWEN_CF_ACCESS_CLIENT_SECRET`: Cloudflare Access service-token client secret
 
