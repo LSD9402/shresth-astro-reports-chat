@@ -1,75 +1,40 @@
-# FreeLLMAPI setup and key rotation
+# AI hosting: Vercel AI Gateway
 
-## Architecture and limits
+Shresth Astro now uses Vercel AI Gateway directly. A separate FreeLLMAPI Docker host is not required for the Vercel-hosted app.
 
-FreeLLMAPI is an OpenAI-compatible router with model selection and fallback across provider keys and custom endpoints. It is not itself a free inference provider. At least one working provider API key or reachable local/custom model endpoint must be added in its dashboard. Free tiers have provider-specific quotas and terms; never promise unlimited or SLA-backed free AI.
+## Architecture
 
-Run FreeLLMAPI on a persistent Linux Docker host. Vercel serves the Shresth Astro frontend/API. Use a Cloudflare Tunnel for HTTPS ingress. Keep its SQLite volume and generated encryption key persistent.
+- Vercel Functions run `/api/chat`, `/api/report` and `/api/llm-status`.
+- Vercel AI Gateway provides a hosted OpenAI-compatible endpoint, model routing, provider failover and request-level usage/cost visibility.
+- Vercel deployments authenticate with the short-lived project OIDC token supplied to functions as the `x-vercel-oidc-token` request header. This avoids storing a long-lived AI key in the project.
+- Local development or a non-Vercel host may use `AI_GATEWAY_API_KEY` in a private environment file.
 
-Official project: https://github.com/tashfeenahmed/freellmapi
+Official docs: https://vercel.com/docs/ai-gateway and https://vercel.com/docs/ai-gateway/authentication-and-byok/oidc
 
-## Install
+## Models
 
-Prerequisites: Docker Engine, Docker Compose plugin and OpenSSL.
+Default chat and report model: `google/gemini-2.5-flash`. This model is present in the Vercel AI Gateway catalogue. Model/provider availability, rates and regional availability may change; check the Gateway model catalogue before changing defaults.
 
-```bash
-git clone https://github.com/tashfeenahmed/freellmapi.git
-cd freellmapi
-ENCRYPTION_KEY="$(openssl rand -hex 32)"
-printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$ENCRYPTION_KEY" > .env
-docker compose up -d
-docker compose logs -f freellmapi
-```
+Gateway default provider routing can select healthy providers and fail over where supported. Configure BYOK/provider credentials, provider order, data handling and team budgets in the Vercel AI Gateway dashboard. AI inference is metered; it is not unlimited free hosting.
 
-Dashboard: http://127.0.0.1:3001 on the host. Do not expose the admin dashboard directly to the public internet. Back up the SQLite volume and `.env` encryption key together.
+## Environment variables
 
-## Configure the model router
+On Vercel, OIDC is preferred and no AI secret needs to be set. Optional local/external settings:
 
-1. Open the dashboard through a trusted private connection.
-2. Add one or more upstream provider keys on the Keys page, or add a reachable local/custom endpoint.
-3. Enable models and configure a non-empty active fallback chain.
-4. Test a harmless request in the FreeLLMAPI playground.
-5. Copy the FreeLLMAPI unified API key. Do not use an upstream provider key in the app.
+- `AI_GATEWAY_API_KEY` — AI Gateway key for local development or external hosting only.
+- `AI_GATEWAY_CHAT_MODEL` — optional chat model override.
+- `AI_GATEWAY_REPORT_MODEL` — optional report model override.
 
-Shresth Astro defaults to `auto:balanced` for chat and `auto:smart` for reports. These are FreeLLMAPI routing selectors; they only route among models enabled in the configured chain.
+Never expose these credentials to browser code or commit them to Git.
 
-## Cloudflare CLI tunnel
+## Verify
 
-Use Cloudflare's `cf` CLI or `cloudflared` directly, as requested; no Cloudflare MCP is needed. Sign in to the Cloudflare account controlling your domain. Create a tunnel:
+1. Deploy the project to Vercel with OIDC federation available to the project.
+2. Open `/api/llm-status`. This checks authentication and model-list access; it does not prove inference succeeds.
+3. Calculate a chart and test chat and report generation. This verifies an upstream provider can actually generate output.
+4. Review AI Gateway request logs, provider attempts, latency, token usage and cost.
+5. Configure a spend budget and alert thresholds in AI Gateway before enabling paid public usage.
 
-```bash
-cf tunnels create --name shresth-freellmapi --config-source cloudflare
-```
+## Data and safety
 
-Configure a hostname such as `ai-api.yourdomain.com` to reach the local FreeLLMAPI service on port 3001. Run the tunnel with the token retrieved through the CLI. Ensure the ingress rules end with a catch-all 404. Protect the admin dashboard separately with Cloudflare Access or a VPN; do not put an interactive Access login in front of the server-to-server inference hostname.
-
-Official Cloudflare guides:
-- https://developers.cloudflare.com/tunnel/get-started/
-- https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/create-local-tunnel/
-
-Do not commit tunnel tokens or use temporary Quick Tunnel URLs for production.
-
-## Vercel environment variables
-
-Add the following as encrypted Preview and Production environment variables, then redeploy:
-
-- `FREELLMAPI_BASE_URL`: `https://ai-api.yourdomain.com` (hostname only, no `/v1`)
-- `FREELLMAPI_API_KEY`: the unified FreeLLMAPI key
-- `FREELLMAPI_MODEL`: `auto:balanced`
-- `FREELLMAPI_REPORT_MODEL`: `auto:smart`
-
-Credentials remain server-side. The app calls `/v1/chat/completions` and does not send the unified key to the browser.
-
-## Verification
-
-1. Visit `/api/llm-status` on the deployed app. Success proves that the gateway and unified key can list models; it does not prove an upstream provider key or fallback model can complete inference.
-2. Calculate a sample chart, ask a chart-specific question and generate a report.
-3. If the gateway check succeeds but inference fails, inspect provider key validity, enabled models, active fallback chain, quotas and FreeLLMAPI logs.
-4. Test failover by temporarily disabling the first provider, then restore it.
-
-## Security and product notes
-
-- Never commit `.env`, unified keys, provider keys, encryption keys or tunnel tokens.
-- Restrict the admin dashboard; use HTTPS and rate limiting on the public inference route.
-- Monitor quotas and provider terms. Free tier does not mean unlimited or permanent.
-- FreeLLMAPI describes itself as local-first/single-user. Review its current license and security model before using it as a multi-customer commercial inference service.
+The AI receives the computed chart as context and is instructed not to invent or change chart facts. Birth details and chat content are not intended for product analytics. Use aggregate Vercel Web Analytics for page-level behaviour, and add explicit consent before collecting detailed interaction or sensitive birth/chart data.
