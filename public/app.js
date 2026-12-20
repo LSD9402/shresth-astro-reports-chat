@@ -172,7 +172,7 @@ function localChartAnswer(question) {
   if(q.includes('yoga')||q.includes('dosha')||q.includes('doṣa')){
     return (chart.yogas&&chart.yogas.length?chart.yogas.map(x=>x.name+': '+x.basis).join('\n'):'No listed combination matched in the limited rule checks.')+'\nThese checks are partial and do not include the full traditional cancellation rules.';
   }
-  return 'I can currently look up the computed chart facts without AI: Ascendant '+(chart.ascendant?.sign||'not available')+'; Moon '+chart.moon.sign+'; Nakshatra '+chart.moon.nakshatra+' Pada '+chart.moon.pada+'; birth Mahadasha '+chart.dasha.birthMahadashaLord+'. For wider interpretive questions, the FreeLLMAPI AI connection is still required.';
+  return 'I can currently look up the computed chart facts without AI: Ascendant '+(chart.ascendant?.sign||'not available')+'; Moon '+chart.moon.sign+'; Nakshatra '+chart.moon.nakshatra+' Pada '+chart.moon.pada+'; birth Mahadasha '+chart.dasha.birthMahadashaLord+'. For wider interpretive questions, connect the configured Qwen GPU inference service.';
 }
 async function sendChat(event) {
   event.preventDefault();
@@ -195,7 +195,7 @@ async function checkAI() {
   const status=$('aiStatus'),badge=$('aiBadge');
   try{
     const response=await fetch('/api/llm-status'),data=await response.json();
-    if(response.ok&&data.ok){setStatus(status,'FreeLLMAPI is connected. AI report and chart-aware chat are available.','is-success');badge.textContent='AI connected';}
+    if(response.ok&&data.ok){const ontology=data.ontology?.ready?'Unity Ontology connected':'Unity Ontology not configured';setStatus(status,'Qwen GPU model is reachable. ASD-STE100-inspired prompt normalisation is active. '+ontology+'.','is-success');badge.textContent='Qwen connected';}
     else{setStatus(status,'AI interpretation is not configured yet. Chart calculation, built-in report and factual chart Q&A work without it.','');badge.textContent='Chart facts mode';}
   }catch(_){setStatus(status,'AI service could not be reached. Factual chart Q&A remains available.','');badge.textContent='Chart facts mode';}
 }
