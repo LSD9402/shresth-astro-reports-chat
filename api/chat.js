@@ -28,8 +28,10 @@ module.exports = async function (req, res) {
   try {
     // The normaliser is a separate first pass. Keep the original text as an
     // authoritative reference so the rewrite cannot silently change intent.
-    const normalizedPrompt = await normalizePrompt(question, options => complete(req, options));
-    const ontologyContext = await searchOntology(question);
+    const [normalizedPrompt, ontologyContext] = await Promise.all([
+      normalizePrompt(question, options => complete(req, options)),
+      searchOntology(question)
+    ]);
 
     const system = [
       'You are Shresth Astro Guide, a careful Vedic Jyotisha explainer.',
@@ -60,7 +62,7 @@ module.exports = async function (req, res) {
       messages,
       maxTokens: 1200,
       temperature: 0.2,
-      timeoutMs: 40000
+      timeoutMs: 36000
     });
 
     return res.status(200).json({
