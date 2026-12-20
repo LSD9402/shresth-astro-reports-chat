@@ -7,7 +7,7 @@ An independent Vedic-Jyotish report and chat prototype. Deterministic chart calc
 - Responsive white-and-red frontend for birth details, visual D1 Rāśi chart, planetary table, D9 placements, daśā timeline, report, chart Q&A and UPI checkout preview.
 - Calculation API using Astronomy Engine for tropical geocentric planetary positions, a labelled linear Lahiri approximation and mean lunar node.
 - Rāśi signs, degree-in-sign, Nakshatra/Pada/lord, Navāṁśa signs, whole-sign houses, Vimshottari Mahadasha/Antardasha timeline and a small transparent set of Yoga/Dosha indicators.
-- Built-in factual chart summary and chart-fact Q&A work without AI credentials; on Vercel, report and chat use Vercel AI Gateway with project OIDC; local development can use an AI Gateway API key.
+- Built-in factual chart summary and chart-fact Q&A work without AI credentials; AI chat/report use the selected self-hosted Qwen3.8-27B GGUF model through an OpenAI-compatible GPU endpoint.
 - Fixed-amount UPI QR preview via UPIPay to `9953580047@ybl`.
 - Health endpoint, syntax checks, unit tests, API input-contract tests and GitHub Actions CI.
 
@@ -52,10 +52,10 @@ PAYMENT_NAME=Shresth Astro
 Follow [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md) for a repeatable test profile and smoke-test sequence. Useful endpoints after starting the app:
 
 - `GET /api/health` — application runtime and dependency/configuration presence; never returns secret values.
-- `GET /api/llm-status` — checks authenticated Vercel AI Gateway access; a successful check does not guarantee a model provider can complete inference.
+- `GET /api/llm-status` — checks the configured Qwen endpoint's model list; a successful check does not guarantee full generation.
 - `POST /api/calculate` — computes chart data.
-- `POST /api/report` — generates an AI interpretation through FreeLLMAPI when configured; the frontend provides a factual built-in summary otherwise.
-- `POST /api/chat` — answers chart questions through FreeLLMAPI when configured; the frontend falls back to factual chart lookups otherwise.
+- `POST /api/report` — generates an AI interpretation through the configured Qwen GPU endpoint; the frontend provides a factual built-in summary otherwise.
+- `POST /api/chat` — normalizes each new prompt into STE-inspired controlled English, then sends both the normalized and original request to Qwen. The frontend falls back to factual chart lookups otherwise.
 - `POST /api/payment/qr` — returns a UPI QR preview, not a payment confirmation.
 
 ## Deployment architecture
