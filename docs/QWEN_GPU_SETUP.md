@@ -35,7 +35,7 @@ llama-server \
   --ctx-size 32768 \
   --flash-attn \
   --jinja \
-  --api-key "$QWEN_API_KEY" \\
+  --api-key "$QWEN_API_KEY" \
   --alias shresth-qwen38-mtp-q4km
 ```
 
