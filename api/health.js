@@ -6,6 +6,6 @@ module.exports=function(req,res){
   service:'Shresth Astro Reports & Chat',
   runtime:process.version,
   checks:{staticFrontend:'served',apiFunctions:'active'},
-  configuration:{freeLlmApi:Boolean(process.env.FREELLMAPI_BASE_URL&&process.env.FREELLMAPI_API_KEY)}
+  configuration:{vercelAiGateway:'request-scoped OIDC or AI_GATEWAY_API_KEY'}
  });
 };
