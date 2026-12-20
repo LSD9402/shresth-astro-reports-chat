@@ -39,6 +39,7 @@ Set values in `.env` locally, or in Vercel Project Settings for deployed environ
 FREELLMAPI_BASE_URL=https://your-private-ai-host.example
 FREELLMAPI_API_KEY=your_freellmapi_unified_key
 FREELLMAPI_MODEL=auto:balanced
+FREELLMAPI_REPORT_MODEL=auto:smart:balanced
 FREELLMAPI_REPORT_MODEL=auto:smart
 PAYMENT_VPA=9953580047@ybl
 PAYMENT_NAME=Shresth Astro
@@ -64,7 +65,7 @@ Follow [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md) for a repeatable test profile an
 - **FreeLLMAPI**: separate persistent Docker host with SQLite volume, provider keys and a configured fallback chain; it is a router, not a free model by itself.
 - **Cloudflare**: use the `cf` / `cloudflared` CLI for the tunnel and DNS setup; protect the admin dashboard with Access.
 
-Vercel and Railway connections are needed to deploy and operate these services from the connected accounts. The application code alone does not provision hosting, add provider keys or deploy the persistent LLM service. See [FreeLLMAPI setup](docs/FREELLMAPI_SETUP.md) for the current CLI-based deployment sequence. Review [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) before making a public paid launch.
+Vercel and Railway connections are needed to deploy and operate these services from the connected accounts. The application code alone does not provision hosting, add provider keys or deploy the persistent LLM service. See [FreeLLMAPI setup](docs/FREELLMAPI_SETUP.md) for the current CLI-based deployment sequence. See [FreeLLMAPI setup](docs/FREELLMAPI_SETUP.md) for the current CLI-based deployment sequence. Review [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) before making a public paid launch.
 
 ## Repository
 
