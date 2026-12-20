@@ -7,7 +7,7 @@ An independent Vedic-Jyotish report and chat prototype. Deterministic chart calc
 - Responsive white-and-red frontend for birth details, visual D1 Rāśi chart, planetary table, D9 placements, daśā timeline, report, chart Q&A and UPI checkout preview.
 - Calculation API using Astronomy Engine for tropical geocentric planetary positions, a labelled linear Lahiri approximation and mean lunar node.
 - Rāśi signs, degree-in-sign, Nakshatra/Pada/lord, Navāṁśa signs, whole-sign houses, Vimshottari Mahadasha/Antardasha timeline and a small transparent set of Yoga/Dosha indicators.
-- Built-in factual chart summary and chart-fact Q&A work without AI credentials; when FreeLLMAPI is configured, report and chat can use the AI interpretation gateway.
+- Built-in factual chart summary and chart-fact Q&A work without AI credentials; on Vercel, report and chat use Vercel AI Gateway with project OIDC; local development can use an AI Gateway API key.
 - Fixed-amount UPI QR preview via UPIPay to `9953580047@ybl`.
 - Health endpoint, syntax checks, unit tests, API input-contract tests and GitHub Actions CI.
 
@@ -29,7 +29,7 @@ npm test
 npm run dev
 ```
 
-Open the local URL printed by Vercel CLI (normally `http://localhost:3000`). Chart calculations, built-in summary, factual chart Q&A and UPI QR previews work without AI credentials. AI-assisted interpretations require a FreeLLMAPI URL and unified key.
+Open the local URL printed by Vercel CLI (normally `http://localhost:3000`). Chart calculations, built-in summary, factual chart Q&A and UPI QR previews work without AI credentials. AI-assisted interpretations use Vercel AI Gateway. Vercel deployments use OIDC; local or external deployments may set `AI_GATEWAY_API_KEY`. Model usage is metered and depends on provider availability and billing.
 
 ## Server environment
 
@@ -45,14 +45,14 @@ PAYMENT_VPA=9953580047@ybl
 PAYMENT_NAME=Shresth Astro
 ```
 
-`FREELLMAPI_BASE_URL` is the base host without `/v1`. Do not use `localhost` in Vercel environment variables. See [FreeLLMAPI setup](docs/FREELLMAPI_SETUP.md) for a persistent Docker deployment and key-rotation setup.
+`FREELLMAPI_BASE_URL` is the base host without `/v1`. Do not use `localhost` in Vercel environment variables. On Vercel, the application authenticates with its rotating project OIDC token; no long-lived AI key needs to be stored in the project.
 
 ## Test the product
 
 Follow [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md) for a repeatable test profile and smoke-test sequence. Useful endpoints after starting the app:
 
 - `GET /api/health` — application runtime and dependency/configuration presence; never returns secret values.
-- `GET /api/llm-status` — performs an authenticated `/v1/models` request; gateway reachability does not guarantee provider readiness.
+- `GET /api/llm-status` — checks authenticated Vercel AI Gateway access; a successful check does not guarantee a model provider can complete inference.
 - `POST /api/calculate` — computes chart data.
 - `POST /api/report` — generates an AI interpretation through FreeLLMAPI when configured; the frontend provides a factual built-in summary otherwise.
 - `POST /api/chat` — answers chart questions through FreeLLMAPI when configured; the frontend falls back to factual chart lookups otherwise.
@@ -65,7 +65,7 @@ Follow [docs/TEST_GUIDE.md](docs/TEST_GUIDE.md) for a repeatable test profile an
 - **FreeLLMAPI**: separate persistent Docker host with SQLite volume, provider keys and a configured fallback chain; it is a router, not a free model by itself.
 - **Cloudflare**: use the `cf` / `cloudflared` CLI for the tunnel and DNS setup; protect the admin dashboard with Access.
 
-Vercel and Railway connections are needed to deploy and operate these services from the connected accounts. The application code alone does not provision hosting, add provider keys or deploy the persistent LLM service. See [FreeLLMAPI setup](docs/FREELLMAPI_SETUP.md) for the current CLI-based deployment sequence. See [FreeLLMAPI setup](docs/FREELLMAPI_SETUP.md) for the current CLI-based deployment sequence. Review [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) before making a public paid launch.
+Vercel and Railway connections are needed to deploy and operate these services from the connected accounts. The application uses Vercel AI Gateway; add provider credentials or enable eligible Vercel model credits in the AI Gateway dashboard. Model inference is not unlimited free usage. See [FreeLLMAPI setup](docs/FREELLMAPI_SETUP.md) for the current CLI-based deployment sequence. See [FreeLLMAPI setup](docs/FREELLMAPI_SETUP.md) for the current CLI-based deployment sequence. Review [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) before making a public paid launch.
 
 ## Repository
 
