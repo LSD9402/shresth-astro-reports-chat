@@ -1,6 +1,6 @@
 'use strict';
 
-const DEFAULT_MODEL = 'DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF:Q4_K_M';
+const DEFAULT_MODEL = 'shresth-qwen38-mtp-q4km';
 
 function config() {
   const base = String(process.env.QWEN_API_BASE_URL || '').trim().replace(/\/+$/, '');
