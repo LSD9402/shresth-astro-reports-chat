@@ -1,5 +1,9 @@
 {
   "version": 2,
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "functions": {
+    "api/chat.js": { "maxDuration": 60 },
+    "api/report.js": { "maxDuration": 60 }
+  }
 }
