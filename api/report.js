@@ -46,7 +46,7 @@ module.exports = async function (req, res) {
       messages,
       maxTokens: 2600,
       temperature: 0.2,
-      timeoutMs: 54000
+      timeoutMs: 45000
     });
     return res.status(200).json({
       ok: true,
