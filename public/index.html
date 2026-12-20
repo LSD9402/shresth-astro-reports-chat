@@ -125,7 +125,7 @@
         <div class="suggested-questions"><button type="button" data-question="Tell me about my Ascendant.">My Ascendant</button><button type="button" data-question="What is my Moon Nakshatra?">Moon Nakṣatra</button><button type="button" data-question="Which Mahadasha started at my birth?">Birth daśā</button></div>
         <form id="chatForm" class="chat-form"><label class="sr-only" for="question">Your question</label><input id="question" maxlength="2000" placeholder="Ask a question about your calculated chart…" required><button class="button button-red" type="submit">Send <span>→</span></button></form>
         <div id="chatAnswer" class="chat-answer" aria-live="polite">Your chart facts are available for questions once a chart has been calculated.</div>
-        <p id="aiStatus" class="chat-footnote">AI explanations activate when the FreeLLMAPI connection is configured. Factual chart Q&amp;A works without it.</p>
+        <p id="aiStatus" class="chat-footnote">Each new question is normalized into clear controlled English before Qwen processes it. The original wording remains available to preserve meaning.</p>
         <button id="checkAI" class="text-button" type="button">Check AI connection</button>
       </article>
     </section>
