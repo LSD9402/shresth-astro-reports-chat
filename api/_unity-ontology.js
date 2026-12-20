@@ -36,7 +36,7 @@ async function mcpRequest(url, token, sessionId, id, method, params) {
     method: 'POST',
     headers,
     body: JSON.stringify({ jsonrpc: '2.0', id, method, ...(params === undefined ? {} : { params }) }),
-    signal: AbortSignal.timeout(8000)
+    signal: AbortSignal.timeout(3000)
   });
   const session = response.headers.get('mcp-session-id') || sessionId;
   if (!response.ok) throw new Error('Unity Ontology MCP returned HTTP ' + response.status + '.');
@@ -51,7 +51,7 @@ async function openSession(url, token) {
     clientInfo: { name: 'shresth-astro', version: '0.2.0' }
   });
   if (init.payload?.error) throw new Error('Unity Ontology MCP initialization failed.');
-  await mcpRequest(url, token, init.session, 2, 'notifications/initialized');
+  await mcpRequest(url, token, init.session, undefined, 'notifications/initialized');
   const listed = await mcpRequest(url, token, init.session, 3, 'tools/list', {});
   if (listed.payload?.error) throw new Error('Unity Ontology MCP could not list tools.');
   return { session: listed.session, tools: listed.payload?.result?.tools || [] };
