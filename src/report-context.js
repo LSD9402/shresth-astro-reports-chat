@@ -16,6 +16,7 @@ const REQUIRED_REPORT_HEADINGS = [
 ];
 
 const MIN_REPORT_WORDS = 1500;
+const MIN_SECTION_WORDS = 50;
 
 function wordCount(value) {
   return String(value || '').trim().split(/\s+/).filter(Boolean).length;
@@ -75,9 +76,32 @@ function validateGeneratedReport(markdown, chart = null) {
   const text = String(markdown || '').trim();
   const lower = text.toLowerCase();
   const words = wordCount(text);
-  const missingHeadings = REQUIRED_REPORT_HEADINGS.filter(heading =>
-    !lower.includes(heading.toLowerCase())
+  const lines = text.split(/\\r?\\n/);
+  const headingLines = lines.map((line, index) => ({
+    index,
+    normalized: line.trim()
+      .replace(/^#{1,3}\\s*/, '')
+      .replace(/^\\d+[.)]\\s*/, '')
+      .replace(/[*_]/g, '')
+      .trim()
+      .toLowerCase()
+  }));
+  const headingPositions = REQUIRED_REPORT_HEADINGS.map(heading =>
+    headingLines.find(item => item.normalized === heading.toLowerCase())
   );
+  const missingHeadings = REQUIRED_REPORT_HEADINGS.filter((_, index) => !headingPositions[index]);
+  const sectionWordCounts = {};
+  const shortSections = [];
+  REQUIRED_REPORT_HEADINGS.forEach((heading, index) => {
+    const current = headingPositions[index];
+    if (!current) return;
+    const next = headingPositions.slice(index + 1).find(Boolean);
+    const sectionText = lines.slice(current.index + 1, next ? next.index : lines.length).join(' ');
+    const count = wordCount(sectionText);
+    sectionWordCounts[heading] = count;
+    if (count < MIN_SECTION_WORDS) shortSections.push({ heading, wordCount: count });
+  });
+
   const placements = Array.isArray(chart?.positions) ? chart.positions : [];
   const evidencedPlacements = placements.filter(item => {
     if (!item?.planet || !item?.sign) return false;
@@ -96,12 +120,18 @@ function validateGeneratedReport(markdown, chart = null) {
   });
   const requiredPlacementEvidence = placements.length ? Math.min(6, placements.length) : 0;
   const evidenceValid = evidencedPlacements.length >= requiredPlacementEvidence;
-  const valid = words >= MIN_REPORT_WORDS && missingHeadings.length === 0 && evidenceValid;
+  const valid = words >= MIN_REPORT_WORDS &&
+    missingHeadings.length === 0 &&
+    shortSections.length === 0 &&
+    evidenceValid;
   return {
     valid,
     wordCount: words,
     minimumWords: MIN_REPORT_WORDS,
+    minimumWordsPerSection: MIN_SECTION_WORDS,
     missingHeadings,
+    sectionWordCounts,
+    shortSections,
     evidencedPlacements: evidencedPlacements.map(item => item.planet + ' ' + item.sign),
     evidenceCount: evidencedPlacements.length,
     requiredPlacementEvidence
@@ -111,6 +141,7 @@ function validateGeneratedReport(markdown, chart = null) {
 module.exports = {
   REQUIRED_REPORT_HEADINGS,
   MIN_REPORT_WORDS,
+  MIN_SECTION_WORDS,
   wordCount,
   validateChartForReport,
   buildReportPayload,
