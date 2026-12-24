@@ -1,6 +1,6 @@
 'use strict';
 
-const { complete } = require('./_ai-engine');
+const { complete, config } = require('./_ai-engine');
 const { normalizePrompt } = require('./_prompt-normalizer');
 const { searchOntology } = require('./_unity-ontology');
 
@@ -68,7 +68,7 @@ module.exports = async function (req, res) {
     return res.status(200).json({
       ok: true,
       answer: result.answer,
-      engine: 'Self-hosted Qwen via OpenAI-compatible API',
+      engine: 'Qwen 3.8 27B via ' + config().provider,
       model: result.model,
       usage: result.usage,
       normalizedPrompt,
