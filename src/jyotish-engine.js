@@ -100,7 +100,7 @@ function mapHouse(house, index, ascendantSignIndex) {
     sign: rashiIndex === null ? null : SIGNS[rashiIndex],
     signIndex: rashiIndex,
     lord: signLordFromRashi(rashiNumber),
-    planets: Array.isArray(house?.planets) ? house.planets.slice() : [],
+    planets: Array.isArray(house?.planets) ? house.planets.filter(name => PLANETS.includes(name)) : [],
     wholeSignHouse: !Number.isInteger(ascendantSignIndex) || rashiIndex === null
       ? null
       : ((rashiIndex - ascendantSignIndex + 12) % 12) + 1
