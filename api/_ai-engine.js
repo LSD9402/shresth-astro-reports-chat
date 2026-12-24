@@ -1,6 +1,6 @@
 'use strict';
 
-const DEFAULT_MODEL = 'shresth-qwen38-mtp-q4km';
+const DEFAULT_MODEL = 'shresth-qwen38-27b-q4km';
 
 function config() {
   const base = String(process.env.QWEN_API_BASE_URL || '').trim().replace(/\/+$/, '');
