@@ -16,7 +16,12 @@ function setStatus(element, message, kind='') {
 async function postJson(url, payload) {
   const response = await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
   const data = await response.json().catch(()=>({error:'The server returned an unreadable response.'}));
-  if(!response.ok || data.ok===false) throw new Error(data.error || data.message || 'The request could not be completed.');
+  if(!response.ok || data.ok===false) {
+    const error=new Error(data.error || data.message || 'The request could not be completed.');
+    error.code=data.code||null;
+    error.quality=data.quality||null;
+    throw error;
+  }
   return data;
 }
 function degreeText(degree) { return Number(degree || 0).toFixed(2)+'°'; }
@@ -234,7 +239,13 @@ async function makeReport() {
     output.textContent='';
     output.classList.add('hidden');
     $('reportMode').textContent='Not generated';
-    setStatus(status,'REPORT NOT GENERATED. '+error.message+' Connect and verify the local NVIDIA Qwen endpoint before generating an AI report.','is-error');
+    let qualityDetail='';
+    if(error.quality){
+      const missing=(error.quality.missingHeadings||[]).join(', ')||'none';
+      const short=(error.quality.shortSections||[]).map(item=>item.heading).join(', ')||'none';
+      qualityDetail=' Completeness: '+error.quality.wordCount+'/'+error.quality.minimumWords+' words. Missing headings: '+missing+'. Sections below minimum length: '+short+'.';
+    }
+    setStatus(status,'REPORT NOT GENERATED. '+error.message+qualityDetail+' Connect and verify the local NVIDIA Qwen endpoint before generating an AI report.','is-error');
   }finally{button.disabled=false;button.textContent='Generate AI report';}
 }
 
