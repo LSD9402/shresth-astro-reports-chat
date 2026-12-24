@@ -89,6 +89,7 @@ test('unknown birth time withholds time-dependent varga lagnas and strength syst
   assert.equal(chart.ashtakavarga,null);
   assert.equal(chart.chalit,null);
   assert.equal(chart.arudhaPadas,null);
+  assert.equal(chart.birthPanchanga,null);
 });
 
 test('D1, D9 and Vimshottari outputs are internally populated',()=>{
