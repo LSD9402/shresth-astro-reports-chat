@@ -233,7 +233,7 @@ $('birthForm').addEventListener('submit',async(event)=>{
   }catch(error){setStatus($('formStatus'),error.message,'is-error');}
   finally{button.disabled=false;button.innerHTML='Calculate my chart <span>→</span>';}
 });
-$('sampleProfile').addEventListener('click',loadSample);\n$('accuracy').addEventListener('change',()=>{ $('birthTime').required=$('accuracy').value!=='unknown'; $('birthTime').disabled=$('accuracy').value==='unknown'; });\n$('accuracy').dispatchEvent(new Event('change'));
+$('sampleProfile').addEventListener('click',loadSample);\n$('accuracy').addEventListener('change',()=>{ $('birthTime').required=$('accuracy').value!=='unknown'; $('birthTime').disabled=$('accuracy').value==='unknown'; });\n
 $('generateReport').addEventListener('click',makeReport);
 $('chatForm').addEventListener('submit',sendChat);
 $('checkAI').addEventListener('click',checkAI);
