@@ -97,8 +97,30 @@ function renderDasha(chart) {
 function renderYogas(chart) {
   const items=chart.yogas||[];
   $('yogaList').innerHTML=items.length?items.map(item=>
-    '<div class="yoga-item"><strong>'+safe(item.name)+'</strong><p>'+safe(item.basis)+' '+(item.status==='review required'?'Regional cancellation rules are not applied.':'This is a limited sign-based rule check.')+'</p></div>'
-  ).join(''):'<p class="empty-note">No listed rule matched in this limited check. This is not a complete Yoga or Doṣa assessment.</p>';
+    '<div class="yoga-item"><strong>'+safe(item.name)+'</strong><small>'+safe(item.category||'Rule-library indicator')+' · '+safe(item.status||'review required')+'</small><p>'+safe(item.basis||'The library did not return a detailed rule basis.')+'</p>'+
+    '<p class="chart-caption">Rule-library output only. Confirm full classical conditions, cancellations and tradition-specific rules before treating this as an established Yoga or Doṣa.</p></div>'
+  ).join(''):'<p class="empty-note">No rule-library matches were returned. This is not proof that no Yoga or Doṣa exists; assess the complete classical conditions and cancellation rules.</p>';
+}
+function renderCalculationNotes(chart) {
+  const target=$('calculationNotes'),calc=chart.calculation||{};
+  const metadata=[
+    ['Engine',calc.engine],
+    ['Zodiac',calc.zodiac],
+    ['Ayanamsa',calc.ayanamsa+(calc.ayanamsaDegrees?' · '+Number(calc.ayanamsaDegrees).toFixed(6)+'°':'')],
+    ['House system',calc.houseSystem],
+    ['Node model',calc.nodeModel],
+    ['Time zone',chart.profile?.timeZone],
+    ['Resolved UTC offset',Number.isFinite(chart.profile?.utcOffsetMinutes)?(chart.profile.utcOffsetMinutes>=0?'+':'')+chart.profile.utcOffsetMinutes+' minutes':null],
+    ['UTC birth instant',chart.profile?.utcInstant],
+    ['Calculation timestamp',calc.calculationAsOf],
+    ['Varga charts',Array.isArray(calc.vargaSet)?calc.vargaSet.join(', '):null]
+  ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
+  const warnings=[...(chart.timeWarnings||[]),...(chart.limitations||[])];
+  target.innerHTML=
+    '<div class="table-scroll"><table class="data-table"><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>'+
+    metadata.map(([label,value])=>'<tr><td>'+safe(label)+'</td><td>'+safe(value)+'</td></tr>').join('')+
+    '</tbody></table></div>'+
+    (warnings.length?'<h4>Warnings and interpretation limits</h4><ul>'+warnings.map(item=>'<li>'+safe(item)+'</li>').join('')+'</ul>':'<p>No additional warnings were returned by the calculation engine.</p>');
 }
 function renderBirthPanchanga(chart) {
   const target=$('birthPanchanga'),p=chart.birthPanchanga;
@@ -188,7 +210,7 @@ function renderChart(chart) {
   $('positions').innerHTML=chart.positions.map(p=>
     '<tr><td>'+safe(p.planet)+'</td><td>'+safe(p.sign)+'</td><td>'+safe(p.degreeFormatted)+'</td><td>'+(p.house?'<span class="house-pill">H'+p.house+'</span>':'—')+'</td><td>'+safe(p.navamsaSign)+'</td></tr>'
   ).join('');
-  renderRasi(chart);renderDasha(chart);renderYogas(chart);renderVargaExplorer(chart);renderHouseTable(chart);renderAshtakavarga(chart);renderBirthPanchanga(chart);
+  renderRasi(chart);renderDasha(chart);renderYogas(chart);renderVargaExplorer(chart);renderHouseTable(chart);renderAshtakavarga(chart);renderBirthPanchanga(chart);renderCalculationNotes(chart);
   const warningText=[...(chart.timeWarnings||[]),...(chart.limitations||[])];
   $('reportStatus').textContent=warningText.length?'Review the calculation notes and limitations below before interpreting the chart.':'Chart calculated. Review the method notes before relying on interpretations.';
   $('reportStatus').classList.remove('is-error','is-success');
