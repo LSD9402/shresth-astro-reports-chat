@@ -86,7 +86,7 @@ function notConfiguredError() {
   return e;
 }
 
-async function complete(req, { kind = 'chat', messages, maxTokens = 1200, temperature = 0.2, timeoutMs } = {}) {
+async function complete(req, { kind = 'chat', messages, maxTokens = 1200, temperature = 0.2, topP = 0.95, topK = 20, timeoutMs } = {}) {
   const c = config();
   if (!c.configured) throw notConfiguredError();
   const url = c.base.endsWith('/v1') ? c.base + '/chat/completions' : c.base + '/v1/chat/completions';
@@ -97,6 +97,8 @@ async function complete(req, { kind = 'chat', messages, maxTokens = 1200, temper
       model: modelFor(kind),
       messages,
       temperature,
+      top_p: topP,
+      top_k: topK,
       max_tokens: maxTokens,
       stream: false
     })
