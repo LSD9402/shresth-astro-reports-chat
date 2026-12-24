@@ -16,9 +16,9 @@ Vercel is only the application/API layer. Colab hosts the inference process. The
 
 ## One-time Cloudflare setup
 
-Use a **remotely managed named tunnel**, not a temporary Quick Tunnel.
+Use a **remotely managed named tunnel** for Production. A temporary Quick Tunnel is supported for short-lived Preview testing only.
 
-1. In Cloudflare Zero Trust, open Networks → Tunnels and create a named tunnel, for example shresth-qwen-colab.
+1. For Production, in Cloudflare Zero Trust open Networks → Tunnels and create a named tunnel, for example shresth-qwen-colab.
 2. Add a public hostname, for example qwen.<YOUR_DOMAIN>, and route it to http://localhost:8000. Keep the tunnel's ingress restricted to this hostname.
 3. Open Access → Applications and add a Self-hosted application for qwen.<YOUR_DOMAIN>.
 4. Create a Cloudflare Service Token. Add an application policy with action Service Auth and an Include rule for that service token. Do not use an interactive user login policy for the Vercel-to-Colab machine request.
@@ -56,7 +56,7 @@ Set these in the Vercel project's Preview environment. Use the same values for P
 | QWEN_CF_ACCESS_CLIENT_ID | Cloudflare Access Service Token Client ID |
 | QWEN_CF_ACCESS_CLIENT_SECRET | Cloudflare Access Service Token Client Secret |
 
-After saving the values, redeploy the Preview/staging deployment so its serverless functions receive the new environment. The Vercel bridge requires both the bearer API key and both Cloudflare Access Service Token values; the Colab inference server rejects requests without the bearer key.
+After saving the values, redeploy the Preview/staging deployment so its serverless functions receive the new environment. The Vercel Preview bridge accepts the strong bearer key for a temporary Quick Tunnel, because that hostname has no Access application. For Production, use a named tunnel protected by Cloudflare Access and set both service-token variables in addition to the bearer key. The Colab inference server always rejects requests without the bearer key.
 
 ## Model/runtime settings
 
@@ -78,7 +78,7 @@ The /content filesystem is ephemeral. Mount Google Drive and set QWEN_SHARDS_PAT
 - The inference server binds only to 127.0.0.1:8000.
 - Publish the server only through the named Cloudflare Tunnel protected by a Service Auth policy.
 - Keep the bearer key and all Cloudflare tokens out of Git and frontend JavaScript.
-- Never use an unauthenticated Quick Tunnel or expose port 8000 directly.
+- Never use an unauthenticated Quick Tunnel or expose port 8000 directly. Preview Quick Tunnels must use the random bearer key; Production must use a named tunnel with Cloudflare Access Service Auth.
 - Do not add paid inference providers.
 - Do not enable customer payments or promote production in this task.
 
