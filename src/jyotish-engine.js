@@ -5,7 +5,8 @@ const {
   Observer,
   getAyanamsa,
   calculateVimshottariDasha,
-  getYogasAndDoshas
+  getYogasAndDoshas,
+  getPanchangam
 } = require('@prisri/jyotish');
 
 const PLANETS = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];
@@ -226,6 +227,51 @@ function mapChalit(kundli, timeUnknown) {
   };
 }
 
+function mapBirthPanchanga(date, observer, timezoneOffsetMinutes, timeAccuracy) {
+  if (timeAccuracy === 'unknown' || typeof getPanchangam !== 'function') return null;
+  try {
+    const p = getPanchangam(date, observer, {
+      timezoneOffset: Number(timezoneOffsetMinutes),
+      lang: 'en'
+    });
+    if (!p) return null;
+    return {
+      basis: 'Local sunrise-anchored Panchanga for the birth civil date',
+      provisional: timeAccuracy !== 'exact',
+      tithi: { number: Number(p.tithi), name: p.tithiName || null },
+      nakshatra: { number: Number(p.nakshatra), name: p.nakshatraName || null, lord: p.nakshatraLord || null, pada: Number(p.nakshatraPada) || null },
+      yoga: { number: Number(p.yoga), name: p.yogaName || null },
+      karana: p.karana || null,
+      vara: { number: Number(p.vara), name: p.varaName || null },
+      paksha: p.paksha || null,
+      masa: p.masa ? { name: p.masa.name || null, isAdhika: Boolean(p.masa.isAdhika) } : null,
+      ritu: p.ritu || null,
+      ayana: p.ayanaName || null,
+      samvat: p.samvat ? {
+        vikram: Number(p.samvat.vikram) || null,
+        shaka: Number(p.samvat.shaka) || null,
+        samvatsara: p.samvat.samvatsara || null
+      } : null,
+      sunrise: isoInstant(p.sunrise),
+      sunset: isoInstant(p.sunset),
+      tithiStart: isoInstant(p.tithiStartTime),
+      tithiEnd: isoInstant(p.tithiEndTime),
+      nakshatraStart: isoInstant(p.nakshatraStartTime),
+      nakshatraEnd: isoInstant(p.nakshatraEndTime),
+      yogaEnd: isoInstant(p.yogaEndTime),
+      sunriseBasedSpecialYogas: Array.isArray(p.specialYogas)
+        ? p.specialYogas.map(item => typeof item === 'string' ? item : item.name || JSON.stringify(item)).slice(0, 20)
+        : []
+    };
+  } catch (error) {
+    return {
+      basis: 'Birth Panchanga unavailable for this date/location',
+      provisional: timeAccuracy !== 'exact',
+      error: error?.message || 'Panchanga calculation unavailable'
+    };
+  }
+}
+
 function mapDrishti(kundli, timeUnknown) {
   if (timeUnknown || !kundli.drishti) return null;
   const value = kundli.drishti;
@@ -441,6 +487,7 @@ function computeVedicChart(input, options = {}) {
     },
     positions,
     houses,
+    birthPanchanga: mapBirthPanchanga(birthDate, observer, input.utcOffsetMinutes, input.timeAccuracy || 'exact'),
     vargas,
     grahaDrishti: mapDrishti(kundli, timeUnknown),
     specialLagnas: mapSpecialLagnas(kundli, timeUnknown),
