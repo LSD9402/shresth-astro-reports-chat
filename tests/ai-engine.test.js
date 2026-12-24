@@ -23,7 +23,7 @@ function withEnv(values, fn) {
   }
 }
 
-test('local NVIDIA GPU endpoint accepts loopback development URL and configured model ID', () => {
+test('Google Colab GPU endpoint accepts loopback development URL and configured model ID', () => {
   withEnv({
     QWEN_API_BASE_URL: 'http://127.0.0.1:8000/v1',
     QWEN_API_KEY: 'local-test-key',
