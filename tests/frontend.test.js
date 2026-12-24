@@ -68,7 +68,7 @@ test('frontend chart, report fallback, chart Q&A and payment QR interactions wor
     if(url==='/api/llm-status')return {ok:false,json:async()=>({ok:false,configured:false,message:'not configured'})};
     if(url==='/api/report')return {ok:false,json:async()=>({error:'AI not configured'})};
     if(url==='/api/chat'){chatCalls++;return {ok:false,json:async()=>({error:'AI not configured'})};}
-    if(url==='/api/payment/qr'){qrCalls++;return {ok:true,json:async()=>({ok:true,plan:'Complete Vedic Report',amount:499,orderId:'SA-QA-01',qrImage:'data:image/png;base64,abcd',warning:'Manual verification only.'})};}
+    if(url==='/api/payment/qr'){qrCalls++;return {ok:false,json:async()=>({ok:false,code:'PAYMENTS_DISABLED',error:'Payments are not enabled in this beta.'})};}
     throw new Error('Unexpected fetch: '+url);
   };
   const document={
