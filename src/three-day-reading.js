@@ -42,13 +42,15 @@ const DOMAIN_HOUSES = {
   work:[6,10,11,3],
   money:[2,11,8,12],
   relationships:[5,7,4],
-  learning:[4,5,9,3]
+  learning:[4,5,9,3],
+  wellbeing:[1,6,8,12]
 };
 const DOMAIN_PLANETS = {
   work:new Set(['Sun','Mars','Mercury','Jupiter','Saturn']),
   money:new Set(['Jupiter','Venus','Mercury','Saturn']),
   relationships:new Set(['Moon','Venus','Jupiter','Mars','Saturn']),
-  learning:new Set(['Mercury','Jupiter','Sun','Moon'])
+  learning:new Set(['Mercury','Jupiter','Sun','Moon']),
+  wellbeing:new Set(['Sun','Moon','Mars','Saturn'])
 };
 
 function validIsoDate(value) {
@@ -133,7 +135,7 @@ function describeContact(contact) {
 function describeDomain(chart, contacts, domain, noAscendant) {
   const targets = DOMAIN_HOUSES[domain];
   const label = domain==='work'?'Work and career':domain==='money'?'Money and resources':
-    domain==='relationships'?'Relationships and agreements':'Learning and skills';
+    domain==='relationships'?'Relationships and agreements':domain==='wellbeing'?'Wellbeing, routines and rest':'Learning and skills';
   const anchors = targets.map(number=>houseAnchor(chart,number)).filter(Boolean);
   const anchorText = anchors.slice(0,3).map(item=>{
     const lord = item.lordPlacement
@@ -210,13 +212,15 @@ function buildDailyDay(natalChart,birthInput,isoDate,asOf) {
     work:domainContacts(transit,'work'),
     money:domainContacts(transit,'money'),
     relationships:domainContacts(transit,'relationships'),
-    learning:domainContacts(transit,'learning')
+    learning:domainContacts(transit,'learning'),
+    wellbeing:domainContacts(transit,'wellbeing')
   };
   const dayReadings=[
     describeDomain(natalChart,contacts.work,'work',!natalChart.ascendant),
     describeDomain(natalChart,contacts.money,'money',!natalChart.ascendant),
     describeDomain(natalChart,contacts.relationships,'relationships',!natalChart.ascendant),
-    describeDomain(natalChart,contacts.learning,'learning',!natalChart.ascendant)
+    describeDomain(natalChart,contacts.learning,'learning',!natalChart.ascendant),
+    describeDomain(natalChart,contacts.wellbeing,'wellbeing',!natalChart.ascendant)
   ];
   const panchanga=panchangaSummary(transitChart.birthPanchanga);
   const weekday=panchanga?.vara||DAY_NAMES[new Date(isoDate+'T12:00:00.000Z').getUTCDay()];
@@ -270,7 +274,8 @@ function buildThreeDayReading(birthInput,options={}) {
         'These are traditional symbolic interpretations, not scientifically validated forecasts or guaranteed events.',
         'The daily snapshot uses noon at the birth-chart location. A current residential location has not been supplied.',
         'When birth time is unknown, Ascendant-based house and divisional interpretations are withheld.',
-        'No medical, legal or investment outcomes are predicted.'
+        'Wellbeing themes are symbolic and do not diagnose illness or replace medical care.',
+      'No medical, legal or investment outcomes are predicted.'
       ]
     }
   };
