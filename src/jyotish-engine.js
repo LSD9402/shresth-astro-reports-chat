@@ -184,6 +184,8 @@ function computeVedicChart(input, options = {}) {
       ayanamsaDegrees: Number(ayanamsaDegrees.toFixed(8)),
       houseSystem: 'Whole-sign',
       nodeModel: 'Mean lunar node',
+      timeZone: input.timeZone || null,
+      resolvedUtcOffsetMinutes: Number(input.utcOffsetMinutes),
       dashaYearLengthDays: 365.2425,
       calculationAsOf: now.toISOString(),
       status: 'Swiss Ephemeris reference fixtures are supplied by the engine project; this application still requires its own regression and practitioner review.'
