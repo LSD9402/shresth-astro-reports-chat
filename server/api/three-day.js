@@ -7,10 +7,14 @@ const { checkRateLimit } = require('./_rate-limit');
 
 function todayAtLocation(timeZone) {
   const zone=typeof timeZone==='string'&&timeZone.trim()?timeZone:'UTC';
-  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{
-    timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'
-  }).formatToParts(new Date()).filter(item=>item.type!=='literal').map(item=>[item.type,item.value]));
-  return [parts.year,parts.month,parts.day].join('-');
+  try{
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{
+      timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'
+    }).formatToParts(new Date()).filter(item=>item.type!=='literal').map(item=>[item.type,item.value]));
+    return [parts.year,parts.month,parts.day].join('-');
+  }catch(_){
+    return new Date().toISOString().slice(0,10);
+  }
 }
 
 module.exports=async function(req,res){
