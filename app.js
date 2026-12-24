@@ -541,7 +541,7 @@ $('birthForm').addEventListener('submit',async(event)=>{
     birthInput={...payload};
     $('forecastStartDate').value=dateInTimeZone(payload.timeZone);
     chartData=data.chart;chatHistory=[];
-    renderChart(chartData);
+    renderChart(chartData,data.personalReading);
     setStatus($('formStatus'),'Your chart has been calculated. Review the result and its method notes below.','is-success');
     $('results').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(error){setStatus($('formStatus'),error.message,'is-error');}
