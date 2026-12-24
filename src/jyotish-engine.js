@@ -76,11 +76,9 @@ function signLordFromRashi(rashiNumber) {
 
 function mapDashaPeriod(period, depth = 0) {
   if (!period || depth > 2) return null;
-  const children = Array.isArray(period.antars)
-    ? period.antars
-    : Array.isArray(period.pratyantars)
-      ? period.pratyantars
-      : [];
+  // Keep the report payload bounded: Mahadasha -> Antardasha is retained
+  // for the complete timeline; the active Pratyantardasha is returned separately.
+  const children = depth === 0 && Array.isArray(period.antars) ? period.antars : [];
   return {
     lord: String(period.planet || ''),
     durationYears: Number(period.durationYears || 0),
