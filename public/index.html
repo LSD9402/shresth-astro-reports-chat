@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c91832">
+  <meta name="description" content="Shresth Astro — Vedic birth charts and clear astrological reports.">
+  <title>Shresth Astro | Birth Charts & Reports</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Shresth Astro home">
+      <span class="brand-mark">S<span>✦</span></span>
+      <span class="brand-copy"><strong>SHRESTH</strong><small>ASTRO REPORTS</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#birth">Birth chart</a>
+      <a href="#report">Your report</a>
+      <a href="#ask">Ask Astro</a>
+      <a href="#plans">Plans</a>
+    </nav>
+    <div class="header-actions"><button id="accountButton" class="header-cta" type="button">Sign in</button><a class="header-cta" href="#birth">Create my chart <span>↗</span></a></div>
+  </header>
+
+  <section id="accountPanel" class="page-wrap account-panel hidden">
+    <div class="account-panel-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR WORKSPACE</div><h2>Account & saved charts</h2><p id="accountSummary" class="result-meta">Sign in to save profiles, charts and reports.</p></div>
+      <div class="account-panel-actions"><button id="exportAccount" class="button button-outline" type="button" disabled>Export my data</button><button id="signOut" class="button button-outline" type="button" disabled>Sign out</button></div></div>
+    <div class="account-grid"><article class="card account-card"><div class="card-heading"><div><span class="card-kicker">BIRTH PROFILES</span><h3>Saved people</h3></div></div><div id="profileList" class="account-list"></div></article>
+      <article class="card account-card"><div class="card-heading"><div><span class="card-kicker">RECENT ACTIVITY</span><h3>Charts, reports & orders</h3></div></div><div id="historyList" class="account-list"></div></article></div>
+    <div class="account-danger"><span>Export your records or permanently delete your account and linked data.</span><button id="deleteAccount" class="text-button danger-text" type="button" disabled>Delete account</button></div>
+  </section>
+  <main>
+    <section class="hero page-wrap">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> VEDIC ASTROLOGY, MADE CLEAR</div>
+        <h1>Your sky.<br><em>Your story.</em></h1>
+        <p class="hero-lede">A considered look at your birth chart, planetary placements and timing cycles — presented with clarity, not clutter.</p>
+        <a class="button button-red" href="#birth">Create your birth chart <span>→</span></a>
+        <div class="hero-proof"><span class="proof-dot"></span> Calculation-first · Transparent assumptions · No guaranteed predictions</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="orbit-core"><span>श्री</span><small>SHRESTH ASTRO</small></div>
+        <div class="art-label art-top">D1 · RĀŚI</div><div class="art-label art-bottom">D9 · NAVĀṀŚA</div>
+        <div class="art-star star-one">✦</div><div class="art-star star-two">✧</div><div class="art-star star-three">✦</div>
+      </div>
+    </section>
+
+    <section id="birth" class="page-wrap birth-section">
+      <div class="section-heading">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> BEGIN WITH THE DETAILS</div><h2>Create your birth chart</h2></div>
+        <p>Your birth information is used to calculate the chart in this session. Check the time and location carefully.</p>
+      </div>
+      <div class="birth-layout">
+        <form id="birthForm" class="card form-card">
+          <div class="form-card-head"><div><span class="step-number">01</span><h3>Birth information</h3></div><span class="required-note">* Required</span></div>
+          <div class="form-grid">
+            <label class="field field-wide"><span>Your name</span><input id="name" name="name" value="" maxlength="100" autocomplete="name" required placeholder="Full name"></label>
+            <label class="field"><span>Date of birth *</span><input id="birthDate" name="birthDate" type="date" value="" required></label>
+            <label class="field"><span>Time of birth *</span><input id="birthTime" name="birthTime" type="time" value=""></label>
+            <label class="field field-wide"><span>Birth place *</span><input id="place" name="place" value="" maxlength="120" required placeholder="City, state, country"></label>
+            <label class="field"><span>Latitude *</span><input id="latitude" name="latitude" type="number" min="-90" max="90" step="0.000001" value="" required></label>
+            <label class="field"><span>Longitude *</span><input id="longitude" name="longitude" type="number" min="-180" max="180" step="0.000001" value="" required></label>
+            <label class="field"><span>Time zone (IANA)</span><input id="timeZone" name="timeZone" type="text" maxlength="80" value="Asia/Kolkata" placeholder="Asia/Kolkata"></label>
+            <label class="field"><span>UTC offset fallback (when time zone is blank)</span><select id="offset" name="offset"><option value="330" selected>India · UTC +05:30</option><option value="0">UTC ±00:00</option><option value="60">UTC +01:00</option><option value="120">UTC +02:00</option><option value="180">UTC +03:00</option><option value="240">UTC +04:00</option><option value="300">UTC +05:00</option><option value="360">UTC +06:00</option><option value="-300">UTC −05:00</option><option value="-360">UTC −06:00</option><option value="-420">UTC −07:00</option><option value="-480">UTC −08:00</option></select></label>
+            <label class="field"><span>Time accuracy</span><select id="accuracy" name="accuracy"><option value="exact">Exact / recorded</option><option value="approximate">Approximate</option><option value="unknown">Time unknown</option></select></label>
+          </div>
+          <div class="form-actions">
+            <button class="button button-red" id="calculate" type="submit">Calculate my chart <span>→</span></button>
+            <button class="text-button" id="sampleProfile" type="button">Load sample details</button>
+          </div>
+          <p id="formStatus" class="status-line" role="status" aria-live="polite">Enter your birth details to calculate a chart. Sample values can be loaded with the button above.</p>
+        </form>
+
+        <aside class="card details-aside">
+          <div class="aside-icon">✦</div>
+          <h3>A little care makes a more useful chart.</h3>
+          <p>Even a small difference in birth time can change the Ascendant and house placements. Use the historical local time and UTC offset for the birth place.</p>
+          <div class="aside-divider"></div>
+          <div class="aside-item"><span class="aside-check">✓</span><div><strong>Accurate time</strong><small>Use the birth certificate or family record where possible.</small></div></div>
+          <div class="aside-item"><span class="aside-check">✓</span><div><strong>Correct location</strong><small>Coordinates identify the place used for the Ascendant calculation.</small></div></div>
+          <div class="aside-item"><span class="aside-check">✓</span><div><strong>Clear limitations</strong><small>Approximate-time and incomplete-rule warnings remain visible in the report.</small></div></div>
+          <div class="aside-note">This preview does not save a customer profile or payment record.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="results" class="page-wrap results-section hidden">
+      <div class="section-heading result-heading">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR CHART IS READY</div><h2 id="resultTitle">Birth chart overview</h2><p id="resultMeta" class="result-meta"></p></div>
+        <div class="result-actions"><button class="button button-outline" id="saveProfile" type="button" disabled>Save birth profile</button><button class="button button-outline" id="saveChart" type="button" disabled>Save chart</button><button class="button button-outline" id="printReport" type="button">Print / Save PDF</button><button class="button button-outline" id="downloadChart" type="button">Download chart data</button></div>
+      </div>
+      <div class="summary-grid" id="summaryGrid">
+        <article class="summary-card"><span>ASCENDANT · LAGNA</span><strong id="lagnaValue">—</strong><small id="lagnaDegree">Rising sign</small></article>
+        <article class="summary-card"><span>MOON SIGN · RĀŚI</span><strong id="moonValue">—</strong><small id="moonNak">Moon placement</small></article>
+        <article class="summary-card"><span>BIRTH NAKṢATRA</span><strong id="nakValue">—</strong><small id="nakPada">Birth star</small></article>
+        <article class="summary-card"><span>MAHĀDAŚĀ AT BIRTH</span><strong id="dashaValue">—</strong><small id="dashaBalance">Balance at birth</small></article>
+      </div>
+
+      <div class="result-columns">
+        <article class="card result-card">
+          <div class="card-heading"><div><span class="card-kicker">01 · D1 CHART</span><h3>Rāśi placements</h3></div><span class="tiny-label">Whole-sign houses</span></div>
+          <div id="rasiChart" class="rasi-chart" aria-label="South Indian style Rasi chart"></div>
+          <p class="chart-caption">South Indian sign layout · Houses and placements are calculated from the selected Ascendant.</p>
+        </article>
+        <article class="card result-card">
+          <div class="card-heading"><div><span class="card-kicker">02 · TIMING</span><h3>Vimśottarī daśā</h3></div></div>
+          <div id="currentDasha" class="current-dasha"></div>
+          <div id="dashaTimeline" class="dasha-timeline"></div>
+        </article>
+      </div>
+
+      <article class="card table-card">
+        <div class="card-heading"><div><span class="card-kicker">03 · GRAHA POSITIONS</span><h3>Planetary details</h3></div><span class="tiny-label">Sidereal · Lahiri/Chitrapaksha</span></div>
+        <div class="table-scroll"><table class="data-table"><thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>House</th><th>Navāṁśa · D9</th></tr></thead><tbody id="positions"><tr><td colspan="5">Calculate a chart to see planetary positions.</td></tr></tbody></table></div>
+      </article>
+
+      <div class="result-columns">
+        <article class="card result-card">
+          <div class="card-heading"><div><span class="card-kicker">03A · BHAVA LORDSHIP</span><h3>House signs and lords</h3></div></div>
+          <div class="table-scroll"><table class="data-table"><thead><tr><th>House</th><th>Sign</th><th>Lord</th><th>Grahas</th></tr></thead><tbody id="houseTable"><tr><td colspan="4">Calculate a chart to see house lordship.</td></tr></tbody></table></div>
+        </article>
+        <article class="card result-card">
+          <div class="card-heading"><div><span class="card-kicker">03B · ASHTAKAVARGA</span><h3>Bindu distribution</h3></div></div>
+          <div id="ashtakavargaSummary" class="yoga-list"><p class="empty-note">Calculate a chart to see Ashtakavarga.</p></div>
+        </article>
+      </div>
+
+      <article class="card result-card">
+        <div class="card-heading"><div><span class="card-kicker">03C · BIRTH PANCHANGA</span><h3>Calendar observables at birth</h3></div></div>
+        <div id="birthPanchanga"><p class="empty-note">Calculate a chart to see Tithi, Nakshatra, Yoga, Karana and sunrise observables.</p></div>
+      </article>
+      <article class="card result-card method-card">
+        <div class="card-heading"><div><span class="card-kicker">03D · CALCULATION RECORD</span><h3>Method, assumptions and limitations</h3></div></div>
+        <div id="calculationNotes"><p class="empty-note">Calculation metadata will appear with the chart.</p></div>
+      </article>
+
+      <div class="result-columns result-columns-bottom">
+        <article class="card result-card"><div class="card-heading"><div><span class="card-kicker">04 · RULE-BASED FLAGS</span><h3>Yoga & doṣa indicators</h3></div></div><div id="yogaList" class="yoga-list"></div></article>
+        <article class="card result-card">
+          <div class="card-heading"><div><span class="card-kicker">05 · VARGA SYSTEM</span><h3>Divisional chart explorer</h3></div></div>
+          <label class="field"><span>Select divisional chart</span><select id="vargaSelector"><option value="d9">D9 Navāṁśa</option></select></label>
+          <p id="vargaDescription" class="chart-caption">Divisional placements are calculated from the same sidereal longitudes as D1.</p>
+          <div class="table-scroll"><table class="data-table"><thead><tr><th>Graha</th><th>Varga sign</th><th>House</th></tr></thead><tbody id="vargaTable"><tr><td colspan="3">Calculate a chart to explore divisional placements.</td></tr></tbody></table></div>
+        </article>
+      </div>
+
+      <article id="report" class="card report-card">
+        <div class="card-heading report-heading"><div><span class="card-kicker">06 · YOUR READING</span><h3>Chart report</h3><p>The AI report is generated by the connected Google Colab Qwen model from your calculated chart. No canned report is substituted when Qwen is unavailable.</p></div><div class="report-actions"><span id="reportMode" class="tiny-label">AI report not yet generated</span><button id="generateReport" class="button button-red" type="button">Generate AI report</button><button id="downloadPdf" class="button button-outline" type="button" disabled>Download PDF</button></div></div>
+        <div id="reportStatus" class="status-line" role="status" aria-live="polite">Connect the Google Colab Qwen GPU service before generating an AI report.</div>
+        <article id="narrative" class="narrative hidden"></article>
+      </article>
+
+      <article id="ask" class="card chat-card">
+        <div class="chat-header"><div><span class="card-kicker">07 · ASK ASTRO</span><h3>Questions about your chart?</h3><p>Ask about a placement, Nakṣatra or daśā period.</p></div><span id="aiBadge" class="ai-badge">Checking Qwen connection</span></div>
+        <div class="suggested-questions"><button type="button" data-question="Tell me about my Ascendant.">My Ascendant</button><button type="button" data-question="What is my Moon Nakshatra?">Moon Nakṣatra</button><button type="button" data-question="Which Mahadasha started at my birth?">Birth daśā</button></div>
+        <form id="chatForm" class="chat-form"><label class="sr-only" for="question">Your question</label><input id="question" maxlength="2000" placeholder="Ask a question about your calculated chart…" required><button class="button button-red" type="submit">Send <span>→</span></button></form>
+        <div id="chatAnswer" class="chat-answer" aria-live="polite">Your chart facts are available for questions once a chart has been calculated.</div>
+        <p id="aiStatus" class="chat-footnote">Answers in this section must come from the connected Google Colab Qwen model and the computed chart data. Scripted fallback answers are disabled.</p>
+        <button id="checkAI" class="text-button" type="button">Check AI connection</button>
+      </article>
+    </section>
+
+    <section id="plans" class="page-wrap plans-section">
+      <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> SIMPLE, TRANSPARENT PRICING</div><h2>Choose your report</h2></div><p>These are draft beta prices for product testing, not active paid entitlements.</p></div>
+      <div class="plans-grid">
+        <article class="plan-card"><span class="plan-number">01</span><h3>Essentials</h3><p>Birth chart foundation</p><strong>₹149</strong><small>Core D1 placements and chart summary</small><span class="tiny-label">Beta proposal</span></article>
+        <article class="plan-card plan-featured"><span class="plan-number">02 · COMPLETE</span><h3>Complete Vedic</h3><p>Deeper chart overview</p><strong>₹499</strong><small>D1, D9, daśā timeline and report</small><span class="tiny-label">Beta proposal</span></article>
+        <article class="plan-card"><span class="plan-number">03</span><h3>Premium + Chat</h3><p>Personal chart Q&amp;A</p><strong>₹999</strong><small>Complete report and AI Q&amp;A when enabled</small><span class="tiny-label">Beta proposal</span></article>
+      </div>
+      <div class="payment-box card"><div><span class="card-kicker">CHECKOUT NOT ENABLED · SECURE CHECKOUT</span><h3>Choose a plan</h3><p>Checkout is disabled until PostgreSQL and verified payment-provider credentials are connected. Prices are fixed by the server.</p></div>
+<div class="checkout-controls"><label class="field"><span>Mobile number for payment</span><input id="checkoutPhone" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10-digit Indian mobile number"></label>
+<div class="plan-buttons"><button class="button button-outline" data-plan="essentials" type="button" disabled>Essentials · ₹149</button><button class="button button-outline" data-plan="complete_vedic" type="button" disabled>Complete Vedic · ₹499</button><button class="button button-outline" data-plan="premium_chat" type="button" disabled>Premium + Chat · ₹999</button></div><p id="checkoutStatus" class="status-line">Checking payment configuration…</p></div></div>
+   </section>
+  </main>
+
+  <dialog id="authDialog" class="auth-dialog"><div class="auth-dialog-card"><button id="closeAuth" class="dialog-close" type="button">×</button>
+<div class="eyebrow"><span class="eyebrow-line"></span> SHRESTH ASTRO ACCOUNT</div><h2 id="authTitle">Sign in</h2><p id="authIntro" class="auth-intro">Sign in to save birth profiles and access your history.</p>
+<form id="authForm" class="auth-form"><label id="displayNameField" class="field hidden"><span>Display name</span><input id="authDisplayName" maxlength="100" autocomplete="name"></label>
+<label class="field"><span>Email address</span><input id="authEmail" type="email" maxlength="254" autocomplete="email" required></label>
+<label class="field"><span>Password</span><input id="authPassword" type="password" minlength="12" maxlength="256" autocomplete="current-password" required></label>
+<button id="authSubmit" class="button button-red" type="submit">Sign in</button></form>
+<div class="auth-links"><button id="toggleAuthMode" class="text-button" type="button">Create account</button><button id="forgotPassword" class="text-button" type="button">Forgot password?</button></div>
+<p id="authStatus" class="status-line" role="status">Accounts require a database and verified email delivery.</p></div></dialog>
+  <footer class="site-footer"><a class="brand footer-brand" href="/"><span class="brand-mark">S<span>✦</span></span><span class="brand-copy"><strong>SHRESTH</strong><small>ASTRO REPORTS</small></span></a><p>Traditional Jyotiṣa interpretations are symbolic, not empirical guarantees. Beta calculator only; not a validated paid astrology service.</p><nav aria-label="Legal"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></nav><span>© 2026 Shresth Astro</span></footer>
+</body>
+</html>
