@@ -25,4 +25,5 @@ jobs:
       - run: npm run check
       - run: python -m py_compile local-inference/server.py
       - run: python -m json.tool colab/Shresth_Qwen_Colab_Runtime.ipynb > /dev/null
+      - run: python -c "import json; n=json.load(open('colab/Shresth_Qwen_Colab_Runtime.ipynb')); [compile(''.join(c.get('source', [])), f'Colab cell {i}', 'exec') for i,c in enumerate(n['cells']) if c.get('cell_type') == 'code']"
       - run: npm test
