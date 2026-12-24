@@ -138,6 +138,13 @@ function buildPersonalReading(chart) {
   const dasha = dashaLine(chart);
   const current = chart.dasha?.current;
   const dashaLord = current?.maha ? planets[current.maha] : null;
+  const wellbeingParts = [houseSentence(chart,1),houseSentence(chart,6),houseSentence(chart,8),houseSentence(chart,12)];
+  const saturn=planets.Saturn,moonForWellbeing=planets.Moon,mars=planets.Mars;
+  if(saturn)wellbeingParts.push(placementLine(saturn)+' Saturn is read as a symbol for duty, endurance and sustained effort; balance it with realistic recovery time.');
+  if(moonForWellbeing)wellbeingParts.push(placementLine(moonForWellbeing)+' The Moon adds a traditional lens on habits, comfort and emotional rhythms.');
+  if(mars)wellbeingParts.push(placementLine(mars)+' Mars adds a traditional lens on effort, pace and how energy is directed.');
+  wellbeingParts.push('This section is a symbolic discussion of routines, workload, rest and resilience. It is not a health assessment or a medical diagnosis. Do not use astrology to delay appropriate medical care.');
+
   const timingParts = [dasha];
   if (dashaLord) timingParts.push('The running Mahadasha lord ' + current.maha + ' is placed in ' + dashaLord.sign +
     (dashaLord.house ? ', house ' + dashaLord.house : '') + '. The period is therefore interpreted through that natal placement and the houses it rules.');
@@ -164,6 +171,7 @@ function buildPersonalReading(chart) {
       { id: 'money', title: 'Money, wealth and business', answer: moneyParts.join('\n\n'), evidence: [houseSentence(chart, 2), houseSentence(chart, 11), houseSentence(chart, 12)] },
       { id: 'relationships', title: 'Relationships and partnership', answer: relationshipParts.join('\n\n'), evidence: [houseSentence(chart, 7), houseSentence(chart, 5), venus && placementLine(venus)].filter(Boolean) },
       { id: 'growth', title: 'Home, learning and personal growth', answer: growthParts.join('\n\n'), evidence: [houseSentence(chart, 4), houseSentence(chart, 5), houseSentence(chart, 9)] },
+      { id: 'wellbeing', title: 'Wellbeing, routines and resilience', answer: wellbeingParts.join('\n\n'), evidence: [houseSentence(chart,1),houseSentence(chart,6),houseSentence(chart,8),houseSentence(chart,12),saturn&&placementLine(saturn),moonForWellbeing&&placementLine(moonForWellbeing)].filter(Boolean) },
       { id: 'timing', title: 'Your current timing period', answer: timingParts.join('\n\n'), evidence: [dasha, dashaLord && placementLine(dashaLord)].filter(Boolean) }
     ],
     method: {
