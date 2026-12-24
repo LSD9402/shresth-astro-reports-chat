@@ -23,7 +23,7 @@ module.exports=async function(req,res){
     return res.status(405).json({ok:false,code:'METHOD_NOT_ALLOWED',error:'POST required.'});
   }
   if(!checkRateLimit(req,res,{bucket:'three-day-reading',max:12,windowMs:60*60*1000}))return;
-  const access=await requireFeature(req,res,'chart.d1');
+  const access=await requireFeature(req,res,'forecast.three_day');
   if(!access)return;
   const birth=req.body?.birth;
   const startDate=String(req.body?.startDate||todayAtLocation(birth?.timeZone));
