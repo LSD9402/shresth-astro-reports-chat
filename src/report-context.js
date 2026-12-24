@@ -68,30 +68,26 @@ function buildReportPayload(chart) {
 
 function validateGeneratedReport(markdown, chart = null) {
   const text = String(markdown || '').trim();
+  const lower = text.toLowerCase();
   const words = wordCount(text);
   const missingHeadings = REQUIRED_REPORT_HEADINGS.filter(heading =>
-    !text.toLowerCase().includes(heading.toLowerCase())
+    !lower.includes(heading.toLowerCase())
   );
   const placements = Array.isArray(chart?.positions) ? chart.positions : [];
   const evidencedPlacements = placements.filter(item => {
     if (!item?.planet || !item?.sign) return false;
-    const planet = String(item.planet).replace(/[.*+?^{}()|[\]\\]/g, '\\  const valid = words >= MIN_REPORT_WORDS && missingHeadings.length === 0;
-  return {
-    valid,
-    wordCount: words,
-    minimumWords: MIN_REPORT_WORDS,
-    missingHeadings
-  };');
-    const sign = String(item.sign).replace(/[.*+?^{}()|[\]\\]/g, '\\  const valid = words >= MIN_REPORT_WORDS && missingHeadings.length === 0;
-  return {
-    valid,
-    wordCount: words,
-    minimumWords: MIN_REPORT_WORDS,
-    missingHeadings
-  };');
-    const pattern = new RegExp('(?:\\\\b' + planet + '\\\\b.{0,160}\\\\b' + sign +
-      '\\\\b|\\\\b' + sign + '\\\\b.{0,160}\\\\b' + planet + '\\\\b)', 'i');
-    return pattern.test(text);
+    const planet = String(item.planet).toLowerCase();
+    const sign = String(item.sign).toLowerCase();
+    let from = 0;
+    while (from < lower.length) {
+      const index = lower.indexOf(planet, from);
+      if (index < 0) return false;
+      const start = Math.max(0, index - 150);
+      const end = Math.min(lower.length, index + planet.length + 150);
+      if (lower.slice(start, end).includes(sign)) return true;
+      from = index + planet.length;
+    }
+    return false;
   });
   const requiredPlacementEvidence = placements.length ? Math.min(6, placements.length) : 0;
   const evidenceValid = evidencedPlacements.length >= requiredPlacementEvidence;
