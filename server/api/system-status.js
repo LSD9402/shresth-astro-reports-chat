@@ -21,9 +21,6 @@ module.exports=async function(req,res){
   payments:{enabled:payment.ready,provider:payment.provider||null,credentialsReady:payment.ready,planCount:Object.keys(PLANS).length}
  };
  if(db.isConfigured()){try{await db.ensureSchema();checks.database.ready=true;checks.authentication.ready=emailConfigured();}catch(_){}}
- if(ai.configured){
-  try{const {listModels,modelFor}=require('./_ai-engine'),result=await listModels(),ids=new Set((result.data||[]).map(item=>item.id));checks.qwen.ready=ids.has(modelFor('chat'))&&ids.has(modelFor('report'));checks.qwen.modelAliasesFound=checks.qwen.ready;}catch(_){}
- }
  const ready=checks.chartEngine.ready&&checks.database.ready&&checks.authentication.ready&&checks.qwen.ready;
  return res.status(200).json({ok:true,product:'Shresth Astro Reports & Chat',environment:process.env.VERCEL_ENV||'local',ready,checks,releasePolicy:{paymentsEnabled:checks.payments.enabled,productionPromotionAllowed:false,previewBetaAccess:process.env.VERCEL_ENV==='preview'&&process.env.BETA_ACCESS_ENABLED==='true',note:'Preview beta access is non-persistent and is never enabled in production. Production and paid access require verified Colab inference, PostgreSQL, email verification, PSP merchant credentials and acceptance tests.'}});
 };
