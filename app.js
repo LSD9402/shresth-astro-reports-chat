@@ -49,7 +49,7 @@ function renderRasi(chart) {
 function renderDasha(chart) {
   const current=chart.dasha.current;
   $('currentDasha').innerHTML=current
-    ? '<span>CURRENT PERIOD · ESTIMATED</span><strong>'+safe(current.maha)+' Mahādaśā</strong><small>'+safe(current.antara)+' Antardaśā · '+safe(current.mahaStart)+' to '+safe(current.mahaEnd)+'</small>'
+    ? '<span>CURRENT VIMŚOTTARĪ PERIOD</span><strong>'+safe(current.maha)+' Mahādaśā</strong><small>'+safe(current.antara)+' Antardaśā · '+safe(current.mahaStart)+' to '+safe(current.mahaEnd)+'</small>'
     : '<span>DAŚĀ OVERVIEW</span><strong>'+safe(chart.dasha.birthMahadashaLord)+' at birth</strong><small>Current period is outside the displayed cycle or not determined.</small>';
   $('dashaTimeline').innerHTML=chart.dasha.periods.slice(0,8).map(period=>
     '<div class="dasha-row"><strong>'+safe(period.lord)+'</strong><small>'+Number(period.durationYears).toFixed(2)+' years</small><time>'+safe(period.start)+' – '+safe(period.end)+'</time></div>'
@@ -68,7 +68,7 @@ function renderNavamsa(chart) {
 }
 function renderChart(chart) {
   $('resultTitle').textContent=(chart.profile.name||'Birth chart')+' · Birth chart';
-  $('resultMeta').textContent=[chart.profile.birthDate,chart.profile.birthTime,chart.profile.place].filter(Boolean).join(' · ')+' · '+chart.calculation.ayanamsa+' (approx.)';
+  $('resultMeta').textContent=[chart.profile.birthDate,chart.profile.birthTime,chart.profile.place].filter(Boolean).join(' · ')+' · '+chart.calculation.ayanamsa+' · '+chart.calculation.houseSystem;
   $('lagnaValue').textContent=chart.ascendant?.sign||'Not set';
   $('lagnaDegree').textContent=chart.ascendant?'Ascendant '+degreeText(chart.ascendant.degreeInSign):'Birth time unknown';
   $('moonValue').textContent=chart.moon.sign;
@@ -102,9 +102,9 @@ function buildLocalReport(chart) {
     '',
     'CALCULATION METHOD',
     'Zodiac: '+chart.calculation.zodiac,
-    'Ayanamsa: '+chart.calculation.ayanamsa+' ('+chart.calculation.ayanamsaDegrees+'°; approximate)',
+    'Ayanamsa: '+chart.calculation.ayanamsa+' ('+chart.calculation.ayanamsaDegrees+'°)',
     'House system: '+chart.calculation.houseSystem,
-    'Node model: '+chart.calculation.nodeModel,
+    'Node model: '+chart.calculation.nodeModel,\n    'Engine: '+chart.calculation.engine,\n    'Calculation as of: '+chart.calculation.calculationAsOf,
     '',
     'CORE CHART FACTS',
     'Ascendant: '+(chart.ascendant?chart.ascendant.sign+' '+degreeText(chart.ascendant.degreeInSign):'Not calculated'),
