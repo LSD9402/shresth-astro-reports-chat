@@ -24,6 +24,12 @@ The adapter normalises the following data rather than discarding it after calcul
 
 The divisional planet-sign positions are returned separately from the D1 chart. Varga house placement is derived from the corresponding varga Ascendant. D30 and D60 are especially sensitive to birth-time precision and must be treated cautiously when the recorded time is approximate.
 
+## Birth Panchanga
+
+For exact or approximate birth-time inputs, the adapter also requests the pinned Jyotish library's sunrise-anchored Panchanga for the birth civil date using the resolved local UTC offset. The report payload includes Tithi, sunrise Nakshatra and lord/Pada, Yoga, Karana, Vara, Paksha, Masa, Ritu, Ayana, Samvat, sunrise/sunset and the relevant transition boundaries when returned.
+
+This is a separate sunrise-anchored calendar calculation; it must not be conflated with the Moon's Nakshatra at the exact birth instant. The two can differ because they refer to different instants. The UI displays the Panchanga times using the birth place's IANA time zone. Panchanga is withheld when the birth time is unknown, and is labelled provisional when time accuracy is approximate.
+
 ## Unknown and approximate birth time
 
 - Unknown birth time uses a local-noon placeholder for time-sensitive sample positions.
