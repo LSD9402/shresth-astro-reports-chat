@@ -91,11 +91,16 @@ function renderDasha(chart) {
   }).join('');
 }
 function renderYogas(chart) {
-  const items=chart.yogas||[];
-  $('yogaList').innerHTML=items.length?items.map(item=>
+  const items=chart.yogas||[],assessment=chart.yogaAssessment||{};
+  const details=items.map(item=>
     '<div class="yoga-item"><strong>'+safe(item.name)+'</strong><small>'+safe(item.category||'Rule-library indicator')+' · '+safe(item.status||'review required')+'</small><p>'+safe(item.basis||'The library did not return a detailed rule basis.')+'</p>'+
     '<p class="chart-caption">Rule-library output only. Confirm full classical conditions, cancellations and tradition-specific rules before treating this as an established Yoga or Doṣa.</p></div>'
-  ).join(''):'<p class="empty-note">No rule-library matches were returned. This is not proof that no Yoga or Doṣa exists; assess the complete classical conditions and cancellation rules.</p>';
+  ).join('');
+  let statusText=assessment.message||'Yoga and Doṣa assessment status was not supplied.';
+  if(assessment.status==='withheld_unknown_birth_time')statusText='Assessment withheld because the birth time is unknown. '+statusText;
+  else if(assessment.status==='unavailable')statusText='Assessment unavailable; an empty list must not be interpreted as no matches. '+statusText;
+  else if(assessment.status==='evaluated'&&!items.length)statusText='The rule library returned no matches. This is not proof that no Yoga or Doṣa exists. '+statusText;
+  $('yogaList').innerHTML=(details||'')+'<p class="empty-note">'+safe(statusText)+'</p>';
 }
 function renderCalculationNotes(chart) {
   const target=$('calculationNotes'),calc=chart.calculation||{};
