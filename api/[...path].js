@@ -21,7 +21,8 @@ const ROUTES = Object.freeze({
   'report-status': () => require('../server/api/report-status'),
   report: () => require('../server/api/report'),
   'save-chart': () => require('../server/api/save-chart'),
-  'system-status': () => require('../server/api/system-status')
+  'system-status': () => require('../server/api/system-status'),
+  'three-day': () => require('../server/api/three-day')
 });
 
 const MAX_BODY_BYTES = 1024 * 1024;
