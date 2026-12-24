@@ -39,16 +39,13 @@ This is a separate sunrise-anchored calendar calculation; it must not be conflat
 
 ## Regression fixtures
 
-The repository currently tests three numeric comparison fixtures generated with Swiss Ephemeris 2.10.03 / pyswisseph 2.10.3.2 using Moshier, Lahiri sidereal positions, mean nodes and whole-sign houses:
-- 15 May 1998, 09:00 UTC, 25.872° N / 82.685° E.
-- 1 January 2000, 12:00 UTC, 28.6139° N / 77.209° E.
-- 4 November 2026, 00:00 UTC, 33.8688° S / 151.2093° E.
+The repository has 33 numeric comparison fixtures: three original engine-project reference cases plus 30 additional Swiss Ephemeris 2.10.03 / pyswisseph 2.10.3.2 cases generated with Moshier, Lahiri sidereal positions, mean nodes and whole-sign houses. The expanded cases span 1925–2050 and diverse global coordinates.
 
-Current target tolerances are 0.001° for ayanamsa and 0.01° for Ascendant and planetary longitudes. This is a broader regression set, not a universal accuracy guarantee. It currently verifies D1 ayanamsa, Ascendant and Graha longitudes; independent varga-boundary reference calculations, more retrograde-station cases and practitioner review are still required. Record each reference source, calculation convention, expected output, observed output and tolerance.
+Current target tolerances are 0.001° for ayanamsa and 0.01° for Ascendant and planetary longitudes. Tests cover the D1 ayanamsa, Ascendant and nine Graha longitudes for all fixtures. This is a bounded regression suite, not a universal accuracy guarantee. Independent varga-boundary references, more retrograde-station cases and practitioner review are still required. Record each reference source, calculation convention, expected output, observed output and tolerance.
 
 ## Server-side chart authority
 
-The browser sends the original birth date, time, location, time accuracy and timezone to the API. Chart calculation, report generation and chat all use the same server-side chart service. Report/chat endpoints recalculate from birth details for each request and ignore browser-supplied chart JSON, preventing edited client values from becoming report evidence. The model receives the server-computed result and is explicitly prohibited from changing chart facts.
+The browser sends the original birth date, time, location, time accuracy and timezone to the API. Chart calculation, report generation and chat use the same server-side chart service. Report/chat endpoints recalculate from birth details for each request and ignore browser-supplied chart JSON, preventing edited client values from becoming report evidence. The model receives the server-computed result and is explicitly prohibited from changing chart facts.
 
 ## Report and interpretation controls
 
@@ -63,4 +60,4 @@ The browser sends the original birth date, time, location, time accuracy and tim
 - Independent varga-boundary reference suite, additional retrograde-station cases and practitioner review.
 - Practitioner review of all Yoga/Doṣa definitions, cancellations and interpretations.
 - Verification of every supported Varga output against an independent reference implementation.
-- Sunrise-based Panchanga observables are not yet included in the current chart payload.
+- Add separate golden reference cases for Panchanga boundaries and sunrise transitions. The current unit tests check that the calculated Panchanga fields are present; they do not yet provide a full independent accuracy suite for every Panchanga transition.
