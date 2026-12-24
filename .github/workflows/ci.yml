@@ -1,9 +1,15 @@
 name: Test and syntax-check
+
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - core-engine-integration
   pull_request:
-    branches: [main]
+    branches:
+      - main
+  workflow_dispatch:
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,6 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm install --no-audit --no-fund
       - run: npm run check
       - run: npm test
