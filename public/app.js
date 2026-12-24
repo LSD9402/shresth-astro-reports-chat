@@ -507,6 +507,16 @@ function downloadChart() {
   const url=URL.createObjectURL(blob),anchor=document.createElement('a');
   anchor.href=url;anchor.download='shresth-astro-chart.json';anchor.click();URL.revokeObjectURL(url);
 }
+function dateInTimeZone(timeZone,instant=new Date()) {
+  try {
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{
+      timeZone:timeZone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'
+    }).formatToParts(instant).filter(item=>item.type!=='literal').map(item=>[item.type,item.value]));
+    return [parts.year,parts.month,parts.day].join('-');
+  } catch (_) {
+    return new Intl.DateTimeFormat('en-CA').format(instant);
+  }
+}
 function selectPlan(plan) {
   $('planId').value=plan;
   $('paymentResult').textContent='Selected plan: '+$('planId').selectedOptions[0].textContent+'. Generate a UPI QR when ready.';
@@ -529,6 +539,7 @@ $('birthForm').addEventListener('submit',async(event)=>{
   try{
     const data=await postJson('/api/calculate',payload);
     birthInput={...payload};
+    $('forecastStartDate').value=dateInTimeZone(payload.timeZone);
     chartData=data.chart;chatHistory=[];
     renderChart(chartData);
     setStatus($('formStatus'),'Your chart has been calculated. Review the result and its method notes below.','is-success');
