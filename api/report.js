@@ -54,11 +54,11 @@ module.exports = async function (req, res) {
   catch (_) {
     return res.status(400).json({ ok: false, code: 'INVALID_CHART_JSON', error: 'Chart context must be valid JSON.' });
   }
-  if (payloadJson.length > 60000) {
+  if (payloadJson.length > 100000) {
     return res.status(413).json({
       ok: false,
       code: 'CHART_CONTEXT_TOO_LARGE',
-      error: 'The calculated chart context exceeds the report limit. Reduce optional chart detail before requesting a report.'
+      error: 'The calculated chart context exceeds the 100 KB report limit. Reduce optional chart detail before requesting a report.'
     });
   }
 
