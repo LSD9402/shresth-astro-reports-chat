@@ -5,6 +5,9 @@ const calculate=require('../api/calculate');
 const chat=require('../api/chat');
 const report=require('../api/report');
 const llmStatus=require('../api/llm-status');
+const { calculateChartFromBirthInput }=require('../src/chart-service');
+
+const TEST_BIRTH={name:'API fixture',birthDate:'2000-01-01',birthTime:'12:00',timeAccuracy:'exact',place:'New Delhi',latitude:28.6139,longitude:77.209,utcOffsetMinutes:0};
 
 async function invoke(handler,method,body){
   const result={statusCode:200,body:null,headers:{}};
@@ -72,7 +75,7 @@ test('POST /api/chat returns an explicit unavailable result until Qwen credentia
     delete process.env.AI_GATEWAY_API_KEY;
     delete process.env.QWEN_API_BASE_URL;
     delete process.env.QWEN_API_KEY;
-    const result=await invoke(chat,'POST',{question:'Explain my Moon placement',chart:{moon:{sign:'Mesha'}}});
+    const result=await invoke(chat,'POST',{question:'Explain my Moon placement',birth:TEST_BIRTH,chart:{moon:{sign:'Mesha'}}});
     assert.equal(result.statusCode,503);
     assert.equal(result.body.code,'AI_NOT_CONFIGURED');
   }finally{
@@ -82,10 +85,11 @@ test('POST /api/chat returns an explicit unavailable result until Qwen credentia
   }
 });
 
-test('POST /api/report requires a calculated chart',async()=>{
-  const result=await invoke(report,'POST',{chart:{}});
+test('POST /api/report requires original birth details and does not accept browser chart JSON',async()=>{
+  const result=await invoke(report,'POST',{chart:{positions:[{planet:'Sun',sign:'Fake'}],moon:{sign:'Fake'},dasha:{}}});
   assert.equal(result.statusCode,400);
-  assert.match(result.body.error,/calculated chart/i);
+  assert.equal(result.body.code,'INVALID_BIRTH_DETAILS');
+  assert.match(result.body.error,/birth date/i);
 });
 
 test('IANA timezone resolves historical standard and daylight offsets',async()=>{
@@ -134,13 +138,15 @@ test('POST /api/chat still invokes Qwen when the optional prompt normaliser fail
     model:process.env.QWEN_MODEL,vercel:process.env.VERCEL,fetch:global.fetch
   };
   let calls=0;
+  const sentBodies=[];
   try{
     process.env.QWEN_API_BASE_URL='http://127.0.0.1:8000/v1';
     process.env.QWEN_API_KEY='local-test-key';
     process.env.QWEN_MODEL='qwen-test';
     delete process.env.VERCEL;
-    global.fetch=async()=>{
+    global.fetch=async(url,options={})=>{
       calls+=1;
+      if(options.body) sentBodies.push(JSON.parse(options.body));
       if(calls===1) return {ok:false,status:500,json:async()=>({error:'normaliser unavailable'})};
       return {ok:true,status:200,json:async()=>({
         model:'qwen-test',
@@ -148,12 +154,16 @@ test('POST /api/chat still invokes Qwen when the optional prompt normaliser fail
         usage:{prompt_tokens:10,completion_tokens:10}
       })};
     };
-    const result=await invoke(chat,'POST',{question:'Explain my Moon placement',chart:{moon:{sign:'Mesha'}}});
+    const result=await invoke(chat,'POST',{question:'Explain my Moon placement',birth:TEST_BIRTH,chart:{marker:'INJECTED_BROWSER_CHART'}}});
     assert.equal(result.statusCode,200);
     assert.equal(result.body.ok,true);
     assert.match(result.body.answer,/Moon placement/);
     assert.equal(result.body.normalizedPrompt,'Explain my Moon placement');
     assert.equal(calls,2);
+    const authoritativeMessage=sentBodies[1].messages.find(item=>String(item.content).includes('AUTHORITATIVE COMPUTED CHART DATA'));
+    assert.ok(authoritativeMessage);
+    assert.match(authoritativeMessage.content,/Tula/);
+    assert.doesNotMatch(authoritativeMessage.content,/INJECTED_BROWSER_CHART/);
   }finally{
     for(const [key,value] of [['QWEN_API_BASE_URL',previous.base],['QWEN_API_KEY',previous.key],['QWEN_MODEL',previous.model],['VERCEL',previous.vercel]]){
       if(value===undefined) delete process.env[key]; else process.env[key]=value;
