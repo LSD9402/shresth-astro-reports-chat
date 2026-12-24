@@ -1,29 +1,32 @@
-# Production readiness
+# Production readiness — beta release
 
-## Current architecture
+## Preview deployment configuration
+- GitHub repository: `LSD9402/shresth-astro-reports-chat`
+- Preview branch: `vercel-beta-hardening`
+- Vercel project: link this branch for preview only. Do not promote to production.
+- Root directory: `/`; framework: Other; output directory: `public`; build command: empty; install command: `npm install`.
+- The static site and Node API functions are deployed separately by Vercel. No database is configured.
 
-- GitHub: source and CI.
-- Vercel: static frontend and serverless APIs.
-- GPU host: Qwen3.8-27B MTP GGUF served through an OpenAI-compatible API.
-- Cloudflare Tunnel and Access: private, authenticated access from Vercel to the GPU host.
-- Unity Ontology: optional read-only MCP retrieval context.
-- Prompt normaliser: a separate Qwen pass that produces an STE-inspired restatement for each new chat question.
+## Explicitly disabled
+- Payments: `POST /api/payment/qr` returns `503 PAYMENTS_DISABLED`. No QR, collection or entitlement.
+- Qwen: unavailable until a persistent, authenticated inference endpoint is configured.
+- Persistent accounts, chart/report storage, email, recovery and deletion workflows are not implemented.
+- Search indexing is disabled with `X-Robots-Tag: noindex, nofollow`.
 
-## Before launch
+## Required before public production launch
+- [ ] Connect the Vercel project to GitHub and verify preview build.
+- [ ] Configure a persistent GPU host permitted to serve inference; do not use a managed Colab runtime as a public API.
+- [ ] Secure model origin with API key and Cloudflare Access service token.
+- [ ] Configure Vercel environment variables and test real Qwen chat and report generation, timeouts, abuse limits and costs.
+- [ ] Compare at least 30–50 diverse charts with a trusted reference calculator; record differences and accepted tolerances.
+- [ ] Validate Ascendant, historical timezone/DST, ayanamsa, mean node, Navamsa and Vimshottari against reference data.
+- [ ] Have a qualified Jyotish practitioner review all rule definitions, exceptions and cancellation logic.
+- [ ] Implement authentication, persistent storage, consent, data minimisation, retention/deletion controls and support contact.
+- [ ] Review and publish privacy notice, terms, consumer disclosures and applicable Indian data-protection obligations.
+- [ ] Complete merchant onboarding, database-backed orders, signed PSP webhooks, amount matching, idempotency, refunds and entitlements.
+- [ ] Add API rate limits, request validation, bot/abuse protection, concurrency limits, monitoring, alerting and load tests.
+- [ ] Security review, dependency audit, accessibility and mobile/browser QA.
+- [ ] Set repository visibility to private if the source is not intended to be public.
+- [ ] Obtain explicit approval before production promotion, payment activation or customer onboarding.
 
-- [ ] Connect GitHub to Vercel Login Connections and deploy the latest commit.
-- [ ] Provision a persistent GPU host that permits model inference as a web service. Do not use a Colab managed runtime as the public model server.
-- [ ] Download and validate the chosen model quantisation; verify VRAM use and MTP runtime support.
-- [ ] Secure the model endpoint with an API key and Cloudflare Access service token.
-- [ ] Configure Vercel environment variables and verify `GET /api/llm-status`.
-- [ ] Test actual chat normalisation, Qwen generation, report generation, timeouts and error handling.
-- [ ] Deploy Unity Catalog OSS with the ontology-enabled branch or configure the managed Unity Ontology MCP endpoint; verify read permissions and source traceability.
-- [ ] Compare 30–50 charts with a trusted reference calculator.
-- [ ] Have a qualified Jyotish practitioner review rule definitions and interpretation.
-- [ ] Add authentication, persistent storage, retention/deletion controls and a privacy policy.
-- [ ] Add database-backed payment orders, signed provider webhooks, idempotency and refunds.
-- [ ] Add rate limits, concurrency controls, queueing, GPU monitoring, spend/compute alerts and load tests.
-- [ ] Verify the hosted application and API behaviour.
-- [ ] After hosting is verified, change GitHub repository visibility to Private and confirm the setting.
-
-The UPI QR is a payment preview only. It does not verify a payment or create a persistent entitlement. Do not market the current chart engine as commercially accurate until validation is complete.
+This beta may be used for technical review only. Do not advertise calculation accuracy or collect customer payments.
