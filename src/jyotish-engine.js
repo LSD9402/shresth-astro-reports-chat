@@ -21,22 +21,26 @@ const SIGN_LORDS = [
 // The classical Shodashavarga set used here. Additional vargas exposed by the
 // dependency are deliberately not silently promoted into the report.
 const VARGAS = [
-  ['d1', 'D1 Rashi', 'Foundational natal chart'],
-  ['d2', 'D2 Hora', 'Resources and sustenance'],
-  ['d3', 'D3 Drekkana', 'Effort, courage and co-borns'],
-  ['d4', 'D4 Chaturthamsha', 'Home, property and foundations'],
-  ['d7', 'D7 Saptamsha', 'Progeny and creative continuity'],
-  ['d9', 'D9 Navamsha', 'Dharma and relationship significators'],
-  ['d10', 'D10 Dashamsha', 'Work, vocation and public role'],
-  ['d12', 'D12 Dwadashamsha', 'Parents and lineage'],
-  ['d16', 'D16 Shodashamsha', 'Vehicles and comforts'],
-  ['d20', 'D20 Vimshamsha', 'Worship and spiritual practice'],
-  ['d24', 'D24 Chaturvimshamsha', 'Learning and education'],
-  ['d27', 'D27 Bhamsha', 'Strength and resilience'],
-  ['d30', 'D30 Trimshamsha', 'Difficulties and vulnerabilities'],
-  ['d40', 'D40 Khavedamsha', 'Auspicious and inauspicious tendencies'],
-  ['d45', 'D45 Akshavedamsha', 'Character and conduct'],
-  ['d60', 'D60 Shashtiamsha', 'Fine-grained traditional analysis']
+  ['d1', 'D1 Rashi', 'Foundational natal chart', 'core'],
+  ['d2', 'D2 Hora', 'Resources and sustenance', 'core'],
+  ['d3', 'D3 Drekkana', 'Effort, courage and co-borns', 'core'],
+  ['d4', 'D4 Chaturthamsha', 'Home, property and foundations', 'core'],
+  ['d5', 'D5 Panchamsha', 'Authority and distinction; supplementary division', 'supplementary'],
+  ['d6', 'D6 Shashthamsha', 'Challenges and service; supplementary division', 'supplementary'],
+  ['d7', 'D7 Saptamsha', 'Progeny and creative continuity', 'core'],
+  ['d8', 'D8 Ashtamsha', 'Transformative themes; supplementary division', 'supplementary'],
+  ['d9', 'D9 Navamsha', 'Dharma and relationship significators', 'core'],
+  ['d10', 'D10 Dashamsha', 'Work, vocation and public role', 'core'],
+  ['d11', 'D11 Rudramsha', 'Obstacles and disruptive themes; supplementary division', 'supplementary'],
+  ['d12', 'D12 Dwadashamsha', 'Parents and lineage', 'core'],
+  ['d16', 'D16 Shodashamsha', 'Vehicles and comforts', 'core'],
+  ['d20', 'D20 Vimshamsha', 'Worship and spiritual practice', 'core'],
+  ['d24', 'D24 Chaturvimshamsha', 'Learning and education', 'core'],
+  ['d27', 'D27 Bhamsha', 'Strength and resilience', 'core'],
+  ['d30', 'D30 Trimshamsha', 'Difficulties and vulnerabilities', 'core'],
+  ['d40', 'D40 Khavedamsha', 'Auspicious and inauspicious tendencies', 'core'],
+  ['d45', 'D45 Akshavedamsha', 'Character and conduct', 'core'],
+  ['d60', 'D60 Shashtiamsha', 'Fine-grained traditional analysis', 'core']
 ];
 
 function isoDate(value) {
@@ -98,7 +102,7 @@ function mapHouse(house, index, ascendantSignIndex) {
     signIndex: rashiIndex,
     lord: signLordFromRashi(rashiNumber),
     planets: Array.isArray(house?.planets) ? house.planets.slice() : [],
-    wholeSignHouse: ascendantSignIndex === null || rashiIndex === null
+    wholeSignHouse: !Number.isInteger(ascendantSignIndex) || rashiIndex === null
       ? null
       : ((rashiIndex - ascendantSignIndex + 12) % 12) + 1
   };
@@ -115,21 +119,112 @@ function mapVargaChart(kundli, key, definition, timeUnknown) {
     const idx = signIndex(item.rashi);
     planets[name] = {
       sign: item.rashiName || (idx === null ? null : SIGNS[idx]),
-      signIndex: idx
+      signIndex: idx,
+      house: ascRashiIndex === null || idx === null ? null : ((idx - ascRashiIndex + 12) % 12) + 1
     };
   }
   return {
     key,
     name: definition[1],
     traditionalDomain: definition[2],
+    classification: definition[3],
     ascendant: timeUnknown ? null : {
       sign: raw.ascendant?.rashiName || (ascRashiIndex === null ? null : SIGNS[ascRashiIndex]),
       signIndex: ascRashiIndex
     },
+    planets
+  };
+}
+
+function mapAshtakavarga(kundli, timeUnknown) {
+  if (timeUnknown || !kundli.ashtakavarga) return null;
+  const source = kundli.ashtakavarga;
+  const bav = source.bav || {};
+  const planets = Object.entries(bav).map(([name, item]) => ({
+    planet: name,
+    totalBindus: Number(item.totalBindus || 0),
+    bySign: Array.isArray(item.byRashi) ? item.byRashi.slice(0, 12) : [],
+    byHouse: Array.isArray(item.byHouse) ? item.byHouse.slice(0, 12) : []
+  }));
+  const sav = source.sav || {};
+  return {
+    method: 'Ashtakavarga bindu totals returned by the calculation library',
     planets,
-    houses: timeUnknown ? [] : (Array.isArray(raw.houses)
-      ? raw.houses.map(mapHouse)
-      : [])
+    sarva: {
+      totalBindus: Number(sav.totalBindus || 0),
+      bySign: Array.isArray(sav.byRashi) ? sav.byRashi.slice(0, 12) : [],
+      byHouse: Array.isArray(sav.byHouse) ? sav.byHouse.slice(0, 12) : [],
+      strongestHouse: Number.isFinite(sav.strongestHouse) ? sav.strongestHouse : null,
+      weakestHouse: Number.isFinite(sav.weakestHouse) ? sav.weakestHouse : null,
+      averageBindus: Number.isFinite(sav.averageBindus) ? sav.averageBindus : null,
+      houseStrengths: Array.isArray(sav.houseStrengths) ? sav.houseStrengths.map(item => ({
+        house: Number(item.house),
+        sign: SIGNS[signIndex(item.rashi)] || null,
+        bindus: Number(item.bindus),
+        strength: String(item.strength || ''),
+        category: String(item.category || '')
+      })) : []
+    }
+  };
+}
+
+function mapSpecialLagnas(kundli, timeUnknown) {
+  if (timeUnknown || !kundli.specialLagnas) return null;
+  const result = {};
+  for (const [key, item] of Object.entries(kundli.specialLagnas)) {
+    if (!item || typeof item !== 'object') continue;
+    const rashi = Number(item.rashi);
+    const idx = signIndex(rashi);
+    result[key] = {
+      sign: item.rashiName || (idx === null ? null : SIGNS[idx]),
+      signIndex: idx,
+      longitude: Number.isFinite(item.longitude) ? Number(item.longitude) : null,
+      degree: Number.isFinite(item.degree) ? Number(item.degree) : null,
+      minute: Number.isFinite(item.minute) ? Number(item.minute) : null,
+      totalKalas: Number.isFinite(item.totalKalas) ? Number(item.totalKalas) : null
+    };
+  }
+  return result;
+}
+
+function mapArudhaPadas(kundli, timeUnknown) {
+  if (timeUnknown || !kundli.arudhaPadas) return null;
+  const source = kundli.arudhaPadas;
+  const values = Array.isArray(source.all) ? source.all : Object.values(source);
+  return values.filter(item => item && typeof item === 'object' && Number.isFinite(Number(item.rashi)))
+    .map(item => ({
+      pada: Number(item.pada),
+      code: String(item.code || ''),
+      name: String(item.name || ''),
+      sign: item.rashiName || SIGNS[signIndex(item.rashi)] || null,
+      houseNumber: Number.isFinite(Number(item.houseNumber)) ? Number(item.houseNumber) : null,
+      lord: item.lord || null
+    }));
+}
+
+function mapChalit(kundli, timeUnknown) {
+  if (timeUnknown || !kundli.chalit) return null;
+  const source = kundli.chalit;
+  return {
+    system: source.system || null,
+    ascendant: source.ascendant ? {
+      sign: source.ascendant.rashiName || SIGNS[signIndex(source.ascendant.rashi)] || null,
+      longitude: Number.isFinite(source.ascendant.longitude) ? Number(source.ascendant.longitude) : null
+    } : null,
+    planets: Array.isArray(source.planets) ? source.planets.map(item => ({
+      planet: item.name,
+      rashi: item.rashiName || SIGNS[signIndex(Number(item.rashi) + 1)] || null,
+      rashiHouse: Number.isFinite(item.rashiHouse) ? item.rashiHouse : null,
+      house: Number.isFinite(item.house) ? item.house : null,
+      shifted: Number.isFinite(item.shifted) ? item.shifted : null,
+      housePositionDegree: Number.isFinite(item.housePositionDegree) ? item.housePositionDegree : null
+    })) : [],
+    houses: Array.isArray(source.housesCusps) ? source.housesCusps.map(item => ({
+      house: Number(item.houseNumber),
+      sign: item.rashiName || SIGNS[signIndex(item.rashi)] || null,
+      startLongitude: Number.isFinite(item.startLongitude) ? item.startLongitude : null,
+      endLongitude: Number.isFinite(item.endLongitude) ? item.endLongitude : null
+    })) : []
   };
 }
 
@@ -350,13 +445,11 @@ function computeVedicChart(input, options = {}) {
     houses,
     vargas,
     grahaDrishti: mapDrishti(kundli, timeUnknown),
-    specialLagnas: timeUnknown ? null : (kundli.specialLagnas || null),
-    arudhaPadas: timeUnknown ? null : (kundli.arudhaPadas || null),
-    chalit: timeUnknown ? null : (kundli.chalit || null),
-    referenceCharts: timeUnknown ? null : {
-      chandra: kundli.chandraKundli || null,
-      surya: kundli.suryaKundli || null
-    },
+    specialLagnas: mapSpecialLagnas(kundli, timeUnknown),
+    arudhaPadas: mapArudhaPadas(kundli, timeUnknown),
+    chalit: mapChalit(kundli, timeUnknown),
+    ashtakavarga: mapAshtakavarga(kundli, timeUnknown),
+    referenceCharts: timeUnknown ? null : { chandra: 'Derived from D1 Moon sign', surya: 'Derived from D1 Sun sign' },
     yogas: mapYogas(kundli, timeUnknown),
     dasha: {
       system: 'Vimshottari',
