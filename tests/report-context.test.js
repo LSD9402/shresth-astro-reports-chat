@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   REQUIRED_REPORT_HEADINGS,
+  REQUIRED_CONSUMER_HEADINGS,
   MIN_REPORT_WORDS,
   buildReportPayload,
   validateChartForReport,
@@ -93,7 +94,12 @@ test('report quality gate accepts a complete report with section-specific chart 
       'Uncertainty and limitations are stated; symbolic interpretation is not a guaranteed prediction.'
     ][index];
     const uniqueTerms = Array.from({length:180}, (_, term) => 'section' + index + 'concept' + term).join(' ');
-    return '## ' + heading + '\n\n' + sectionFacts + ' ' + uniqueTerms + '.';
+    const consumerAnswers=heading==='Integrated Interpretation'
+      ? '\n\n'+REQUIRED_CONSUMER_HEADINGS.map((consumer,consumerIndex)=>
+        '### '+consumer+'\n\n'+evidence+' '+Array.from({length:95},(_,term)=>'consumer'+consumerIndex+'topic'+term).join(' ')+'.'
+      ).join('\n\n')
+      : '';
+    return '## ' + heading + '\n\n' + sectionFacts + ' ' + uniqueTerms + consumerAnswers + '.';
   }).join('\n\n');
   const quality = validateGeneratedReport(markdown, chart);
   assert.equal(quality.valid, true, JSON.stringify(quality));
@@ -115,6 +121,17 @@ test('report quality gate rejects reports that omit chart-specific evidence by s
   assert.ok(quality.missingSectionEvidence.some(item => item.includes('Graha-by-Graha Analysis')));
 });
 
+
+
+test('report quality gate rejects a long report without personal life-area answers', () => {
+  const chart=validChart();
+  const evidence=chart.positions.map(item=>item.planet+' is placed in '+item.sign+'.').join(' ');
+  const body='specific chart reading evidence and interpretation '.repeat(190);
+  const markdown=REQUIRED_REPORT_HEADINGS.map(heading=>'## '+heading+'\\n\\n'+evidence+' '+body).join('\\n\\n');
+  const quality=validateGeneratedReport(markdown,chart);
+  assert.equal(quality.valid,false);
+  assert.equal(quality.missingConsumerHeadings.length,REQUIRED_CONSUMER_HEADINGS.length);
+});
 
 test('report chart fingerprint ignores calculation wall-clock time but changes for a different birth chart', () => {
   const { calculateChartFromBirthInput } = require('../src/chart-service');
