@@ -76,12 +76,12 @@ function validateGeneratedReport(markdown, chart = null) {
   const text = String(markdown || '').trim();
   const lower = text.toLowerCase();
   const words = wordCount(text);
-  const lines = text.split(/\\r?\\n/);
+  const lines = text.split(/\r?\n/);
   const headingLines = lines.map((line, index) => ({
     index,
     normalized: line.trim()
-      .replace(/^#{1,3}\\s*/, '')
-      .replace(/^\\d+[.)]\\s*/, '')
+      .replace(/^#{1,3}\s*/, '')
+      .replace(/^\d+[.)]\s*/, '')
       .replace(/[*_]/g, '')
       .trim()
       .toLowerCase()
