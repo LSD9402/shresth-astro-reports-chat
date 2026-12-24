@@ -1,44 +1,66 @@
-# Qwen 3.8 27B inference
+# Local NVIDIA GPU inference setup
 
-## Preferred activation path: Vercel AI Gateway
+## Goal
 
-The application now supports Vercel AI Gateway's OpenAI Chat Completions interface.
+Run the Qwen 3.8 27B model on the owner's NVIDIA GPU. The product API sends chart-grounded prompts to that local model. There is no managed AI gateway or per-token inference provider in this architecture.
 
-- Base URL: `https://ai-gateway.vercel.sh/v1`
-- Model: `alibaba/qwen3.8-27b`
-- Credential: `AI_GATEWAY_API_KEY` (encrypted/sensitive Vercel project environment variable)
-- Optional overrides: `AI_GATEWAY_MODEL`, `QWEN_CHAT_MODEL`, `QWEN_REPORT_MODEL`
+## Service contract
 
-Vercel currently lists Qwen 3.8 27B through six providers, including Cerebras, DeepInfra, Alibaba Cloud, Parasail, Novita AI and Wafer. One listed route is $0.99 per 1M input tokens and $1.49 per 1M output tokens; rates vary by provider. This model is not part of the free-model tier: paid AI Gateway credits are required for this model. The team can set an AI Gateway spending budget before activating it. (See the Vercel AI Gateway model and pricing pages.)
+The inference server must expose an OpenAI-compatible API:
+- `GET /v1/models`
+- `POST /v1/chat/completions`
 
-### Key setup
-1. Open the Vercel dashboard for the Power Sense team.
-2. Open AI Gateway → API Keys and create a key with an expiry and a modest spend budget.
-3. Open project Settings → Environment Variables.
-4. Add `AI_GATEWAY_API_KEY` as an encrypted or sensitive variable for Preview. Keep the key out of Git and browser JavaScript.
-5. Optionally add `AI_GATEWAY_MODEL=alibaba/qwen3.8-27b`.
-6. Redeploy the preview.
-7. Check `GET /api/llm-status`, then test an actual chat and report request. A models-list response only verifies endpoint access; it does not prove generation, prompt quality or latency.
+The completion response must contain `choices[0].message.content`. Set the exact model identifier returned/accepted by the local server in `QWEN_MODEL`. Optional separate identifiers are `QWEN_CHAT_MODEL` and `QWEN_REPORT_MODEL`.
 
-A newly created key is a spend-capable secret. Do not activate paid inference until the team has set a suitable budget and approved the ongoing usage cost.
+Suitable serving layers include vLLM, llama.cpp server, Ollama's OpenAI-compatible endpoint or another compatible server. AirLLM was previously validated for short inference but the notebook experiment itself is not a persistent HTTP inference service. The exact NVIDIA GPU, VRAM, quantisation and serving layer must be benchmarked on the user's machine before choosing production parameters.
 
-## Alternative: dedicated self-hosted Qwen
+## Two networking modes
 
-Use the official aligned checkpoint `Qwen/Qwen3.8-27B`, not the Heretic/abliterated variant. Serve it through a persistent OpenAI-compatible endpoint with TLS, API key and preferably Cloudflare Access service authentication. Set:
-- `QWEN_API_BASE_URL`
-- `QWEN_API_KEY`
-- `QWEN_MODEL`
-- optional `QWEN_CHAT_MODEL`, `QWEN_REPORT_MODEL`
-- optional `QWEN_CF_ACCESS_CLIENT_ID`, `QWEN_CF_ACCESS_CLIENT_SECRET`
+### A. App and model run on the same PC
 
-Do not use a managed Colab runtime as a public API. The previous AirLLM/T4 run is a short inference proof, not a production serving deployment.
+Set the local Node app environment:
+```dotenv
+QWEN_API_BASE_URL=http://127.0.0.1:8000/v1
+QWEN_API_KEY=<long-random-key-configured-on-the-local-inference-proxy>
+QWEN_MODEL=<exact-model-id-from-local-server>
+```
+Use the same machine for `npm run dev` and the model service. Do not expose the inference port to the public Internet.
 
-## Product safety and grounding
-- The calculation engine is authoritative for placements, degrees, houses, Nakshatra and Daśā dates.
-- Qwen must interpret supplied chart data only. It must not change or calculate chart facts.
-- The report and chat prompts require source-supported chart facts, explicit uncertainty and symbolic framing.
-- Do not use deterministic or fear-based predictions; no health, legal or investment advice.
-- Add rate limits, request budgets, queueing, concurrency caps, telemetry and error monitoring before public onboarding.
+### B. Vercel frontend/API, local GPU model
 
-## Current status
-The application can route to either a managed AI Gateway key or a dedicated self-hosted endpoint. No AI Gateway key or persistent GPU endpoint is currently configured in the Vercel project. Chat/report therefore stay unavailable until credentials are added and end-to-end tests pass.
+A Vercel function cannot reach the PC's `localhost` or private LAN address. Publish the model API through a **named Cloudflare Tunnel**, and secure the hostname with a Cloudflare Access application and a Service Auth policy. Cloudflare Tunnel uses an outbound connection from `cloudflared`; it does not require a public IP or inbound firewall ports. Tunnel is available on all Cloudflare plans. See the Cloudflare documentation:
+- https://developers.cloudflare.com/tunnel/
+- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/
+
+Do not use an ephemeral Quick Tunnel for production: its hostname is temporary and changes when recreated. Prefer a named tunnel and stable DNS hostname. Place the Access application in front of the hostname before publishing the route; Cloudflare warns that a published hostname without an Access policy is publicly accessible.
+
+In Vercel Project Settings → Environment Variables, set the following for Preview first:
+```dotenv
+QWEN_API_BASE_URL=https://<your-secured-gpu-hostname>/v1
+QWEN_MODEL=<exact-model-id-from-local-server>
+QWEN_CF_ACCESS_CLIENT_ID=<Cloudflare-Service-Token-Client-ID>
+QWEN_CF_ACCESS_CLIENT_SECRET=<Cloudflare-Service-Token-Client-Secret>
+```
+The API bridge sends the Cloudflare Access headers. You may additionally set `QWEN_API_KEY` when your local inference gateway also checks a Bearer key. Keep every credential encrypted in Vercel and out of Git/browser code.
+
+## Readiness test
+
+1. Start the local inference server and verify `/v1/models` from the GPU PC.
+2. Verify the model ID and one direct chat completion locally.
+3. Start the named tunnel and confirm Cloudflare Access rejects requests without the service token.
+4. Set the Vercel Preview environment variables and redeploy the preview.
+5. Check `GET /api/llm-status`; it should report `ready: true` and the expected model ID.
+6. Submit a real chart-grounded chat question and generate a full report. Check latency, output grounding and timeout handling.
+7. Test inference while the PC is asleep/offline; the service should return an explicit unavailable response, not fabricate an AI answer.
+
+## Runtime and availability
+
+Your GPU does the inference work. The website/API does not send prompts to a paid model provider. Remote chat works only while the GPU PC, model server, network connection and tunnel are running. For 24/7 availability, the PC must remain powered on and online. Electricity, hardware wear, internet and any tunnel/domain options are separate from paid model-token charges.
+
+## Product safeguards
+
+- The calculation engine remains authoritative for planetary positions, houses and Daśā dates.
+- Qwen interprets supplied chart facts only. It must not invent, calculate or alter them.
+- Keep the existing customer plan prices, feature entitlements and access rules unchanged.
+- Do not enable payment collection until merchant identity, payment verification, refund and customer entitlement flows are complete.
+- Add rate limits, request queueing and GPU telemetry before inviting public traffic.
