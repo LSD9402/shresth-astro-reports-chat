@@ -5,3 +5,10 @@ node_modules/
 .vercel/
 .DS_Store
 *.log
+
+# Local NVIDIA inference environment and model artifacts
+local-inference/.venv/
+local-inference/.env
+local-inference/models/
+local-inference/*shards*/
+*.safetensors
