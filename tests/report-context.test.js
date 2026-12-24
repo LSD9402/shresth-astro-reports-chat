@@ -50,11 +50,22 @@ test('report quality gate rejects short reports and missing analytical sections'
   assert.ok(tooShort.missingHeadings.length > 0);
 });
 
-test('report quality gate accepts a complete report with all required headings and sufficient depth', () => {
-  const body = 'Chart-specific analysis with cited placements, houses, lords and periods. '.repeat(140);
-  const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\n\n' + body).join('\n\n');
-  const quality = validateGeneratedReport(markdown);
+test('report quality gate rejects long generic content without chart evidence', () => {
+  const body = 'Chart-specific analysis with general traditional symbolism, context and interpretation. '.repeat(140);
+  const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\\n\\n' + body).join('\\n\\n');
+  const quality = validateGeneratedReport(markdown, validChart());
+  assert.equal(quality.valid, false);
+  assert.equal(quality.evidenceCount, 0);
+});
+
+test('report quality gate accepts a complete report with chart-grounded placements', () => {
+  const chart = validChart();
+  const evidence = chart.positions.map(item => item.planet + ' is placed in ' + item.sign + '.').join(' ');
+  const body = evidence + ' Detailed analysis of this placement, house, lordship and traditional symbolism. '.repeat(140);
+  const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\\n\\n' + body).join('\\n\\n');
+  const quality = validateGeneratedReport(markdown, chart);
   assert.equal(quality.valid, true);
   assert.ok(quality.wordCount >= MIN_REPORT_WORDS);
+  assert.ok(quality.evidenceCount >= 6);
   assert.deepEqual(quality.missingHeadings, []);
 });
