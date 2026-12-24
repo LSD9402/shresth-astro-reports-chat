@@ -1,47 +1,44 @@
-# Qwen GPU inference setup
+# Qwen 3.8 27B inference
 
-## Model selection
+## Preferred activation path: Vercel AI Gateway
 
-Use the official aligned checkpoint:
+The application now supports Vercel AI Gateway's OpenAI Chat Completions interface.
 
-`Qwen/Qwen3.8-27B`
+- Base URL: `https://ai-gateway.vercel.sh/v1`
+- Model: `alibaba/qwen3.8-27b`
+- Credential: `AI_GATEWAY_API_KEY` (encrypted/sensitive Vercel project environment variable)
+- Optional overrides: `AI_GATEWAY_MODEL`, `QWEN_CHAT_MODEL`, `QWEN_REPORT_MODEL`
 
-Do not use the Heretic/abliterated variant for the product. It deliberately removes refusal behaviour and is not an acceptable production default.
+Vercel currently lists Qwen 3.8 27B through six providers, including Cerebras, DeepInfra, Alibaba Cloud, Parasail, Novita AI and Wafer. One listed route is $0.99 per 1M input tokens and $1.49 per 1M output tokens; rates vary by provider. This model is not part of the free-model tier: paid AI Gateway credits are required for this model. The team can set an AI Gateway spending budget before activating it. (See the Vercel AI Gateway model and pricing pages.)
 
-The earlier Google Colab experiment loaded the official Qwen3.8-27B checkpoint with AirLLM 4-bit layer-wise loading on a Tesla T4. It completed one short inference successfully. This demonstrates technical feasibility for experimentation, not production throughput or uptime.
+### Key setup
+1. Open the Vercel dashboard for the Power Sense team.
+2. Open AI Gateway → API Keys and create a key with an expiry and a modest spend budget.
+3. Open project Settings → Environment Variables.
+4. Add `AI_GATEWAY_API_KEY` as an encrypted or sensitive variable for Preview. Keep the key out of Git and browser JavaScript.
+5. Optionally add `AI_GATEWAY_MODEL=alibaba/qwen3.8-27b`.
+6. Redeploy the preview.
+7. Check `GET /api/llm-status`, then test an actual chat and report request. A models-list response only verifies endpoint access; it does not prove generation, prompt quality or latency.
 
-## Important Colab boundary
+A newly created key is a spend-capable secret. Do not activate paid inference until the team has set a suitable budget and approved the ongoing usage cost.
 
-The successful Colab runtime is temporary. Do not expose a managed Colab runtime as the public website inference API or use a tunnel to turn it into a persistent web service. Preserve the downloaded model shards in approved persistent storage if needed, then move inference to a dedicated GPU server/provider whose terms permit persistent model serving.
+## Alternative: dedicated self-hosted Qwen
 
-## Production serving architecture
+Use the official aligned checkpoint `Qwen/Qwen3.8-27B`, not the Heretic/abliterated variant. Serve it through a persistent OpenAI-compatible endpoint with TLS, API key and preferably Cloudflare Access service authentication. Set:
+- `QWEN_API_BASE_URL`
+- `QWEN_API_KEY`
+- `QWEN_MODEL`
+- optional `QWEN_CHAT_MODEL`, `QWEN_REPORT_MODEL`
+- optional `QWEN_CF_ACCESS_CLIENT_ID`, `QWEN_CF_ACCESS_CLIENT_SECRET`
 
-- Vercel hosts the static frontend and short Node.js API functions.
-- A separate persistent GPU host serves Qwen through an authenticated OpenAI-compatible endpoint.
-- The GPU origin must use TLS, an API key, and preferably Cloudflare Access service authentication.
-- Vercel stores endpoint credentials only as encrypted server-side environment variables.
-- Add queueing, concurrency caps, request/token budgets, health checks, GPU telemetry and alerts.
+Do not use a managed Colab runtime as a public API. The previous AirLLM/T4 run is a short inference proof, not a production serving deployment.
 
-## Environment variables
+## Product safety and grounding
+- The calculation engine is authoritative for placements, degrees, houses, Nakshatra and Daśā dates.
+- Qwen must interpret supplied chart data only. It must not change or calculate chart facts.
+- The report and chat prompts require source-supported chart facts, explicit uncertainty and symbolic framing.
+- Do not use deterministic or fear-based predictions; no health, legal or investment advice.
+- Add rate limits, request budgets, queueing, concurrency caps, telemetry and error monitoring before public onboarding.
 
-Set these only in Vercel Project Settings, never in browser JavaScript or Git:
-
-- `QWEN_API_BASE_URL`: HTTPS OpenAI-compatible API base, ending in `/v1`.
-- `QWEN_API_KEY`: server-side bearer token.
-- `QWEN_MODEL`: exact model alias reported by the serving host.
-- `QWEN_CHAT_MODEL` and `QWEN_REPORT_MODEL`: optional separate aliases.
-- `QWEN_CF_ACCESS_CLIENT_ID` and `QWEN_CF_ACCESS_CLIENT_SECRET`: optional Cloudflare Access service token.
-
-After configuration, verify `GET /api/llm-status`, then test real `POST /api/chat` and `POST /api/report` generation. A successful model-list request alone does not prove generation works.
-
-## Operational validation
-
-- Benchmark warm and cold starts, time-to-first-token, tokens/second, maximum prompt length and peak host/GPU memory.
-- Test concurrency and timeout behaviour at the Vercel API duration limit.
-- Test prompt injection, chart-context boundaries, cost controls and error handling.
-- Keep calculation facts authoritative: the model may interpret supplied chart output but must never calculate or modify placements, degrees, houses or dasha dates.
-- The Colab T4 experiment is not a production availability or throughput benchmark.
-
-## Launch blocker
-
-No persistent GPU host is currently connected. AI routes therefore remain unavailable in the beta. Do not advertise AI chat/report as active until the inference host is secured and end-to-end tested.
+## Current status
+The application can route to either a managed AI Gateway key or a dedicated self-hosted endpoint. No AI Gateway key or persistent GPU endpoint is currently configured in the Vercel project. Chat/report therefore stay unavailable until credentials are added and end-to-end tests pass.
