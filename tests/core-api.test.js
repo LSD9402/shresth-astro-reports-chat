@@ -91,6 +91,31 @@ test('POST /api/report requires original birth details and does not accept brows
   assert.match(result.body.error,/birth date/i);
 });
 
+test('POST /api/report recalculates from birth details and ignores supplied browser chart',async()=>{
+  const previous={
+    gateway:process.env.AI_GATEWAY_API_KEY,
+    base:process.env.QWEN_API_BASE_URL,
+    key:process.env.QWEN_API_KEY,
+    vercel:process.env.VERCEL
+  };
+  try{
+    delete process.env.AI_GATEWAY_API_KEY;
+    delete process.env.QWEN_API_BASE_URL;
+    delete process.env.QWEN_API_KEY;
+    delete process.env.VERCEL;
+    const result=await invoke(report,'POST',{
+      birth:TEST_BIRTH,
+      chart:{positions:[{planet:'Sun',sign:'FAKE_SIGN'}],moon:{sign:'FAKE_SIGN'},dasha:{},marker:'INJECTED_BROWSER_CHART'}
+    });
+    assert.equal(result.statusCode,503);
+    assert.equal(result.body.code,'AI_NOT_CONFIGURED');
+  }finally{
+    for(const [key,value] of [['AI_GATEWAY_API_KEY',previous.gateway],['QWEN_API_BASE_URL',previous.base],['QWEN_API_KEY',previous.key],['VERCEL',previous.vercel]]){
+      if(value===undefined) delete process.env[key]; else process.env[key]=value;
+    }
+  }
+});
+
 test('IANA timezone resolves historical standard and daylight offsets',async()=>{
   const winter=await invoke(calculate,'POST',{
     name:'Timezone winter',birthDate:'2000-01-15',birthTime:'12:00',timeAccuracy:'exact',
