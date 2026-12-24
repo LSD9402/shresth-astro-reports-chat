@@ -15,7 +15,8 @@ if ([string]::IsNullOrWhiteSpace($env:QWEN_API_KEY)) {
     $env:QWEN_API_KEY = (Get-Content -Raw $secretFile).Trim()
   } else {
     $bytes = New-Object byte[] 32
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
     $env:QWEN_API_KEY = [Convert]::ToBase64String($bytes)
     [System.IO.File]::WriteAllText($secretFile, $env:QWEN_API_KEY)
     Write-Host "New bearer secret created. Copy it to Vercel Preview as QWEN_API_KEY:" -ForegroundColor Yellow
