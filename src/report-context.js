@@ -13,7 +13,7 @@ const REQUIRED_REPORT_HEADINGS = [
   'Uncertainty, Method and Limitations'
 ];
 
-const MIN_REPORT_WORDS = 1100;
+const MIN_REPORT_WORDS = 1500;
 
 function wordCount(value) {
   return String(value || '').trim().split(/\s+/).filter(Boolean).length;
