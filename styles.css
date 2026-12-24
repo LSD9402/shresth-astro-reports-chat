@@ -470,3 +470,11 @@ button{cursor:pointer}
   .forecast-day-card{break-inside:avoid}
   .three-day-controls,.forecast-evidence{display:none}
 }
+
+
+.personal-reading-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.personal-reading-controls .button{min-height:38px;font-size:10px;padding:8px 11px}
+@media(max-width:700px){
+  .personal-reading-controls{display:grid;grid-template-columns:1fr;justify-items:stretch;margin-top:12px}
+  .personal-reading-controls .button{width:100%;min-height:44px;font-size:11px}
+}
