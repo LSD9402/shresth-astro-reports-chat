@@ -30,7 +30,7 @@
 
 ## Product systems not yet complete
 
-- Professional PDF generation and downloadable report storage are not yet implemented as a tested end-to-end pipeline.
+- Server-generated PDF export is implemented at `POST /api/report-pdf`. It recalculates the chart server-side and rejects reports that fail the existing completeness/evidence checks. Live staging export and visual PDF QA remain pending.
 - Persistent customer accounts, saved birth profiles, chart history, report history and customer database are not implemented.
 - Server-side plan entitlements and usage ledger are not implemented.
 - STAIR retrieval is not yet integrated. The current Unity Ontology module is a generic optional MCP client; a working Databricks Genie/Unity Ontology endpoint has not been configured or validated.
