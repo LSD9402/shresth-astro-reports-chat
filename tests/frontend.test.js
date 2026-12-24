@@ -54,14 +54,14 @@ function mockChart() {
 }
 
 test('frontend chart, report fallback, chart Q&A and disabled payment safeguards work without AI', async () => {
-  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-  const script=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
+  const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+  const script=fs.readFileSync(path.join(__dirname,'../public/app.js'),'utf8');
   const ids=[...html.matchAll(/id="([^"]+)"/g)].map(match=>match[1]);
   const elements=Object.fromEntries([...new Set(ids)].map(id=>[id,new FakeElement(id)]));
   elements.results.classList.add('hidden');
   elements.name.value='QA Profile';elements.birthDate.value='1990-01-01';elements.birthTime.value='06:30';
   elements.place.value='New Delhi';elements.latitude.value='28.6139';elements.longitude.value='77.209';
-  elements.offset.value='330';elements.accuracy.value='exact';elements.planId.value='complete';
+  elements.offset.value='330';elements.accuracy.value='exact';
   let calculateCalls=0,chatCalls=0;
   const fetch=async(url,options={})=>{
     if(url==='/api/calculate'){calculateCalls++;return {ok:true,json:async()=>({ok:true,chart:mockChart()})};}
@@ -94,8 +94,6 @@ test('frontend chart, report fallback, chart Q&A and disabled payment safeguards
   assert.equal(chatCalls,1);
   assert.match(elements.chatAnswer.textContent,/Dhanishta/);
 
-  await elements.generateQr.listeners.click();
-  assert.equal(qrCalls,1);
-  assert.match(elements.paymentResult.innerHTML,/data:image\/png;base64,abcd/);
-  assert.match(elements.paymentResult.innerHTML,/₹499/);
+  assert.equal(html.includes('id="generateQr"'),false);
+  assert.equal(html.includes('id="planId"'),false);
 });
