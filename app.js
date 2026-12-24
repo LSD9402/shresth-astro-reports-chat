@@ -393,7 +393,9 @@ async function makeReport() {
     if(error.quality){
       const missing=(error.quality.missingHeadings||[]).join(', ')||'none';
       const short=(error.quality.shortSections||[]).map(item=>item.heading).join(', ')||'none';
-      qualityDetail=' Completeness: '+error.quality.wordCount+'/'+error.quality.minimumWords+' words. Missing headings: '+missing+'. Sections below minimum length: '+short+'.';
+      const missingAnswers=(error.quality.missingConsumerHeadings||[]).join(', ')||'none';
+      const shortAnswers=(error.quality.shortConsumerSections||[]).map(item=>item.heading).join(', ')||'none';
+      qualityDetail=' Completeness: '+error.quality.wordCount+'/'+error.quality.minimumWords+' words. Missing headings: '+missing+'. Sections below minimum length: '+short+'. Missing life-area answers: '+missingAnswers+'. Short life-area answers: '+shortAnswers+'.';
     }
     const code=error.code?' ['+error.code+']':'';
     const localReading=' Your calculated chart, personal interpretation and three-day transit reading remain available above; they do not require Colab.';
