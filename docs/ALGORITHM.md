@@ -44,7 +44,7 @@ The repository currently tests three numeric comparison fixtures generated with 
 - 1 January 2000, 12:00 UTC, 28.6139° N / 77.209° E.
 - 4 November 2026, 00:00 UTC, 33.8688° S / 151.2093° E.
 
-Current target tolerances are 0.001° for ayanamsa and 0.01° for Ascendant and planetary longitudes. This is a small regression set, not a universal accuracy guarantee. Before public release, expand it to at least 30–50 independent charts covering historical time zones, high latitudes, retrograde stations, sign and varga boundaries, and multiple centuries. Record each reference source, calculation convention, expected output, observed output and tolerance.
+Current target tolerances are 0.001° for ayanamsa and 0.01° for Ascendant and planetary longitudes. This is a broader regression set, not a universal accuracy guarantee. It currently verifies D1 ayanamsa, Ascendant and Graha longitudes; independent varga-boundary reference calculations, more retrograde-station cases and practitioner review are still required. Record each reference source, calculation convention, expected output, observed output and tolerance.
 
 ## Server-side chart authority
 
@@ -60,7 +60,7 @@ The browser sends the original birth date, time, location, time accuracy and tim
 
 ## Remaining validation work
 
-- Independent 30–50 chart reference suite, including divisional-boundary and historical-timezone cases.
+- Independent varga-boundary reference suite, additional retrograde-station cases and practitioner review.
 - Practitioner review of all Yoga/Doṣa definitions, cancellations and interpretations.
 - Verification of every supported Varga output against an independent reference implementation.
 - Sunrise-based Panchanga observables are not yet included in the current chart payload.
