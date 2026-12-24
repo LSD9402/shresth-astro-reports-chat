@@ -13,14 +13,14 @@ class ChartInputError extends Error {
 
 function calculateChartFromBirthInput(input, options = {}) {
   const body = input && typeof input === 'object' ? input : {};
-  const [year, month, day] = String(body.birthDate || '').split('-').map(Number);
+  const dateMatch = String(body.birthDate || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  const [year, month, day] = dateMatch ? dateMatch.slice(1).map(Number) : [NaN, NaN, NaN];
   const accuracy = ['exact', 'approximate', 'unknown'].includes(body.timeAccuracy)
     ? body.timeAccuracy
     : 'exact';
   const timeUnknown = accuracy === 'unknown';
-  const timeParts = timeUnknown
-    ? [12, 0]
-    : String(body.birthTime || '').split(':').map(Number);
+  const timeMatch = timeUnknown ? null : String(body.birthTime || '').match(/^(\\d{2}):(\\d{2})$/);
+  const timeParts = timeUnknown ? [12, 0] : timeMatch ? timeMatch.slice(1).map(Number) : [NaN, NaN];
   const [hour, minute] = timeParts;
   const latitude = Number(body.latitude);
   const longitude = Number(body.longitude);
@@ -32,7 +32,7 @@ function calculateChartFromBirthInput(input, options = {}) {
     year < 1 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31 ||
     (!timeUnknown && (!Number.isFinite(hour) || !Number.isFinite(minute))) ||
     ![latitude, longitude].every(Number.isFinite) ||
-    (!timeZone && !Number.isFinite(utcOffsetMinutes))
+    (!timeZone && !Number.isInteger(utcOffsetMinutes))
   ) {
     throw new ChartInputError(timeUnknown
       ? 'Birth date and coordinates are required. Supply an IANA time zone or UTC offset.'
@@ -67,25 +67,14 @@ function calculateChartFromBirthInput(input, options = {}) {
       throw new ChartInputError(error.message);
     }
   } else {
+    const localWallClock = new Date(0);
+    localWallClock.setUTCHours(hour, minute, 0, 0);
+    localWallClock.setUTCFullYear(year, month - 1, day);
     resolvedTime = {
-      utcInstant: new Date(
-        Date.UTC(0, month - 1, day, hour, minute) -
-        utcOffsetMinutes * 60000
-      ).toISOString(),
+      utcInstant: new Date(localWallClock.getTime() - utcOffsetMinutes * 60000).toISOString(),
       utcOffsetMinutes,
       timeZone: null
     };
-    // Date.UTC treats years 0–99 as 1900–1999; rebuild those rare historical dates.
-    if (year < 100) {
-      const local = new Date(0);
-      local.setUTCHours(hour, minute, 0, 0);
-      local.setUTCFullYear(year, month - 1, day);
-      resolvedTime.utcInstant = new Date(local.getTime() - utcOffsetMinutes * 60000).toISOString();
-    } else {
-      resolvedTime.utcInstant = new Date(
-        Date.UTC(year, month - 1, day, hour, minute) - utcOffsetMinutes * 60000
-      ).toISOString();
-    }
   }
 
   return computeVedicChart({
