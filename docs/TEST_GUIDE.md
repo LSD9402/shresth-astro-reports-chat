@@ -55,7 +55,7 @@ Set `QWEN_API_KEY` if the local service requires it. The smoke test checks the m
 
 For Vercel staging, expose the inference API through a named Cloudflare Tunnel with an Access Service Auth policy. Configure the HTTPS base URL and service-token credentials in encrypted Vercel environment variables, then redeploy. Test `GET /api/llm-status`, one real chart-grounded chat request and a full report. The GPU PC and tunnel must remain online while remote inference is expected to work.
 
-A report counts as successful only if the API returns the requested model's response and the report passes the required section and minimum 1,500-word checks. Do not replace a failed or short response with scripted chart text.
+A report counts as successful only if the API returns the requested model's response and the report passes all ten required sections, at least 50 words per section, chart-placement evidence, and the 1,500-word minimum. Do not replace a failed or short response with scripted chart text.
 
 ## Payments
 
