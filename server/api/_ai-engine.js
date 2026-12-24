@@ -27,7 +27,10 @@ function config() {
 
   const hasBearerKey = Boolean(key);
   const hasCloudflareAccess = Boolean(accessId && accessSecret);
-  const hasAuthentication = hasBearerKey && (!process.env.VERCEL || hasCloudflareAccess);
+  const previewQuickTunnel = process.env.VERCEL_ENV === 'preview';
+  // Preview can use a bearer-protected Cloudflare Quick Tunnel without a custom domain.
+  // Production requires the additional Cloudflare Access Service Auth pair.
+  const hasAuthentication = hasBearerKey && (!process.env.VERCEL || hasCloudflareAccess || previewQuickTunnel);
   return {
     base,
     key,
@@ -83,7 +86,7 @@ async function requestJson(url, options, timeoutMs) {
 
 function notConfiguredError() {
   const e = new Error(
-    'The Google Colab Qwen endpoint is not configured. Set QWEN_API_BASE_URL and QWEN_API_KEY. Vercel must also send both QWEN_CF_ACCESS_CLIENT_ID and QWEN_CF_ACCESS_CLIENT_SECRET for the Cloudflare Access Service Auth policy.'
+    'The Google Colab Qwen endpoint is not configured. Set QWEN_API_BASE_URL and QWEN_API_KEY. Preview supports bearer-protected Quick Tunnels; Production also requires QWEN_CF_ACCESS_CLIENT_ID and QWEN_CF_ACCESS_CLIENT_SECRET.'
   );
   e.code = 'AI_NOT_CONFIGURED';
   return e;
