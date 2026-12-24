@@ -4,10 +4,11 @@
 - GitHub repository: `LSD9402/shresth-astro-reports-chat`
 - Working branch: `core-engine-integration`
 - Vercel project: preview/staging only. Do not promote to production.
-- Static site and Node API functions are deployed separately by Vercel. Latest CI validates 40 unit/integration tests; end-to-end browser smoke test passed exact-time and unknown-time chart flows. No customer database is configured.
+- Static site and Node API functions are deployed separately by Vercel. Latest CI validates 42 unit/integration tests, syntax-checks the local AirLLM server and compiles its Python entry point; end-to-end browser smoke test passed exact-time and unknown-time chart flows. No customer database is configured.
 
 ## AI architecture — local NVIDIA GPU
 - The model is intended to run on the owner's local NVIDIA GPU; do not configure a paid model gateway.
+- A loopback-only OpenAI-compatible AirLLM 4.0.1 adapter for Qwen 3.8-27B is now included under `local-inference/`; its Python syntax is checked in CI. It is not yet live-tested against the owner's PC/GPU.
 - The Vercel API bridge uses `QWEN_API_BASE_URL`, `QWEN_MODEL`, optional `QWEN_API_KEY`, and optional Cloudflare Access service-token variables.
 - When Vercel calls the PC, expose only the inference API through a named Cloudflare Tunnel protected by an Access Service Auth policy. No public GPU port or Quick Tunnel.
 - Keep the PC, model server and tunnel online while remote AI features are expected to work.
@@ -24,7 +25,7 @@
 
 ## Required before public production launch
 - [ ] Connect the Vercel project to GitHub and verify the preview build.
-- [ ] Confirm the exact local NVIDIA GPU, VRAM, quantisation, serving runtime and context limits.
+- [ ] Confirm the exact local NVIDIA GPU, VRAM, quantisation, serving runtime and context limits; start `local-inference/server.py` and pass its live `/v1/models` and completion smoke tests.
 - [ ] Configure a named Cloudflare Tunnel and Access Service Auth policy; verify unauthenticated requests are rejected.
 - [ ] Configure encrypted Vercel Preview environment variables and test real Qwen chat/report generation, latency, offline handling and timeouts.
 - [x] Establish 33 Swiss Ephemeris/Moshier reference fixtures for D1 ayanamsa, Ascendant and nine Graha longitudes across 1925–2050, multiple continents and high latitudes.
