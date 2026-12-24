@@ -30,25 +30,25 @@ async function postJson(url, payload) {
 }
 function degreeText(degree) { return Number(degree || 0).toFixed(2)+'°'; }
 function renderMarkdown(markdown) {
-  const lines=String(markdown||'').replace(/\\r/g,'').split('\\n');
+  const lines=String(markdown||'').replace(/\r/g,'').split('\n');
   const out=[];
   let paragraph=[],listType=null,listItems=[],tableRows=[];
   const inline=value=>safe(value)
-    .replace(/\\*\\*(.+?)\\*\\*/g,'<strong>$1</strong>')
-    .replace(/\\*(.+?)\\*/g,'<em>$1</em>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
     .replace(/`([^`]+)`/g,'<code>$1</code>');
   const closeParagraph=()=>{if(paragraph.length){out.push('<p>'+inline(paragraph.join(' '))+'</p>');paragraph=[];}};
   const closeList=()=>{if(listItems.length){const tag=listType==='ol'?'ol':'ul';out.push('<'+tag+'>'+listItems.map(item=>'<li>'+inline(item)+'</li>').join('')+'</'+tag+'>');listItems=[];listType=null;}};
-  const closeTable=()=>{if(tableRows.length){const rows=tableRows.filter(row=>!/^\\s*\\|?\\s*:?-{3,}/.test(row));if(rows.length){const cells=row=>row.replace(/^\\s*\\|/,'').replace(/\\|\\s*$/,'').split('|').map(x=>x.trim());const head=cells(rows[0]);const body=rows.slice(1).map(cells);out.push('<div class="table-scroll"><table class="data-table"><thead><tr>'+head.map(x=>'<th>'+inline(x)+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+inline(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>');}tableRows=[];}};
+  const closeTable=()=>{if(tableRows.length){const rows=tableRows.filter(row=>!/^\s*\|?\s*:?-{3,}/.test(row));if(rows.length){const cells=row=>row.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(x=>x.trim());const head=cells(rows[0]);const body=rows.slice(1).map(cells);out.push('<div class="table-scroll"><table class="data-table"><thead><tr>'+head.map(x=>'<th>'+inline(x)+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+inline(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>');}tableRows=[];}};
   for(const raw of lines){
     const line=raw.trim();
     if(!line){closeParagraph();closeList();closeTable();continue;}
     if(line.startsWith('|')){closeParagraph();closeList();tableRows.push(line);continue;}
     closeTable();
-    const heading=line.match(/^(#{1,3})\\s+(.+)$/);
+    const heading=line.match(/^(#{1,3})\s+(.+)$/);
     if(heading){closeParagraph();closeList();const level=heading[1].length;out.push('<h'+level+'>'+inline(heading[2])+'</h'+level+'>');continue;}
-    if(/^[-*]\\s+/.test(line)){closeParagraph();if(listType&&listType!=='ul')closeList();listType='ul';listItems.push(line.replace(/^[-*]\\s+/,''));continue;}
-    if(/^\\d+[.)]\\s+/.test(line)){closeParagraph();if(listType&&listType!=='ol')closeList();listType='ol';listItems.push(line.replace(/^\\d+[.)]\\s+/,''));continue;}
+    if(/^[-*]\s+/.test(line)){closeParagraph();if(listType&&listType!=='ul')closeList();listType='ul';listItems.push(line.replace(/^[-*]\s+/,''));continue;}
+    if(/^\d+[.)]\s+/.test(line)){closeParagraph();if(listType&&listType!=='ol')closeList();listType='ol';listItems.push(line.replace(/^\d+[.)]\s+/,''));continue;}
     if(/^---+$/.test(line)){closeParagraph();closeList();out.push('<hr>');continue;}
     closeList();paragraph.push(line);
   }
