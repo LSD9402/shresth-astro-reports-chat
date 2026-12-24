@@ -10,7 +10,7 @@ const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&a
 const chartContext = () => chartData ? {
   profile:chartData.profile, calculation:chartData.calculation,
   ascendant:chartData.ascendant, moon:chartData.moon,
-  positions:chartData.positions, houses:chartData.houses, vargas:chartData.vargas,
+  positions:chartData.positions, houses:chartData.houses, birthPanchanga:chartData.birthPanchanga, vargas:chartData.vargas,
   grahaDrishti:chartData.grahaDrishti, ashtakavarga:chartData.ashtakavarga,
   chalit:chartData.chalit, specialLagnas:chartData.specialLagnas,
   arudhaPadas:chartData.arudhaPadas, yogas:chartData.yogas, dasha:chartData.dasha,
@@ -100,6 +100,41 @@ function renderYogas(chart) {
     '<div class="yoga-item"><strong>'+safe(item.name)+'</strong><p>'+safe(item.basis)+' '+(item.status==='review required'?'Regional cancellation rules are not applied.':'This is a limited sign-based rule check.')+'</p></div>'
   ).join(''):'<p class="empty-note">No listed rule matched in this limited check. This is not a complete Yoga or Doṣa assessment.</p>';
 }
+function renderBirthPanchanga(chart) {
+  const target=$('birthPanchanga'),p=chart.birthPanchanga;
+  if(!p){
+    target.innerHTML='<p class="empty-note">Birth Panchanga is unavailable or withheld because birth time is unknown.</p>';
+    return;
+  }
+  const entries=[
+    ['Tithi',p.tithi?.name],
+    ['Nakshatra at sunrise',p.nakshatra?.name],
+    ['Yoga',p.yoga?.name],
+    ['Karana',p.karana],
+    ['Vara',p.vara?.name],
+    ['Paksha',p.paksha],
+    ['Masa',p.masa?.name],
+    ['Ritu',p.ritu],
+    ['Ayana',p.ayana],
+    ['Samvat',p.samvat?.samvatsara]
+  ].filter(([,value])=>value);
+  const timeRows=[
+    ['Sunrise',p.sunrise],['Sunset',p.sunset],
+    ['Tithi starts',p.tithiStart],['Tithi ends',p.tithiEnd],
+    ['Nakshatra starts',p.nakshatraStart],['Nakshatra ends',p.nakshatraEnd],
+    ['Yoga ends',p.yogaEnd]
+  ].filter(([,value])=>value);
+  target.innerHTML=
+    (p.provisional?'<p class="status-line is-error">Provisional: birth time is approximate.</p>':'')+
+    '<p class="chart-caption">'+safe(p.basis||'Sunrise-anchored local Panchanga')+'</p>'+
+    '<div class="summary-grid panchanga-grid">'+entries.map(([label,value])=>
+      '<div class="summary-card"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></div>'
+    ).join('')+'</div>'+
+    (timeRows.length?'<div class="table-scroll"><table class="data-table"><thead><tr><th>Observable</th><th>Local time</th></tr></thead><tbody>'+
+      timeRows.map(([label,value])=>'<tr><td>'+safe(label)+'</td><td>'+safe(new Date(value).toLocaleString())+'</td></tr>').join('')+
+      '</tbody></table></div>':'')+
+    ((p.sunriseBasedSpecialYogas||[]).length?'<p><strong>Special sunrise Yogas:</strong> '+p.sunriseBasedSpecialYogas.map(safe).join(', ')+'</p>':'');
+}
 function renderVargaTable(chart,key) {
   const target=$('vargaTable'),description=$('vargaDescription');
   const varga=chart.vargas&&chart.vargas[key];
@@ -153,7 +188,7 @@ function renderChart(chart) {
   $('positions').innerHTML=chart.positions.map(p=>
     '<tr><td>'+safe(p.planet)+'</td><td>'+safe(p.sign)+'</td><td>'+safe(p.degreeFormatted)+'</td><td>'+(p.house?'<span class="house-pill">H'+p.house+'</span>':'—')+'</td><td>'+safe(p.navamsaSign)+'</td></tr>'
   ).join('');
-  renderRasi(chart);renderDasha(chart);renderYogas(chart);renderVargaExplorer(chart);renderHouseTable(chart);renderAshtakavarga(chart);
+  renderRasi(chart);renderDasha(chart);renderYogas(chart);renderVargaExplorer(chart);renderHouseTable(chart);renderAshtakavarga(chart);renderBirthPanchanga(chart);
   const warningText=[...(chart.timeWarnings||[]),...(chart.limitations||[])];
   $('reportStatus').textContent=warningText.length?'Review the calculation notes and limitations below before interpreting the chart.':'Chart calculated. Review the method notes before relying on interpretations.';
   $('reportStatus').classList.remove('is-error','is-success');
