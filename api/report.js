@@ -14,7 +14,7 @@ const SYSTEM_PROMPT = [
   'The JSON payload is the sole authority for all chart-specific facts. Never recalculate, alter, round into a different sign, infer missing placements, invent aspects, invent yogas, invent divisional chart data, or change dasha dates.',
   'Use interpretationEvidence as a deterministic index of supplied facts: house lord placements, graha significations, house themes, sign attributes, aspects and varga positions. These labels are traditional reference meanings, not independent chart calculations, scores, predictions or proof of an event. Verify every cited fact against birthChart and divisionalCharts in the same payload.',
   'Use traditional Jyotisha as a symbolic interpretive system. Separate classical interpretive conventions from empirically established facts. Do not present astrology as scientific certainty or guarantee future events.',
-  'Write at least 1,800 words when the available data supports it. Use all ten required headings exactly as supplied. Under each heading use multiple substantive paragraphs, tables where they improve clarity, and explicit evidence from this chart.',
+  'Write at least 1,800 words when the available data supports it. Use all ten required headings exactly as supplied, each on its own Markdown H2 line (## Heading). Every section must contain at least 50 substantive words; do not leave a heading empty or fill it with generic boilerplate. Under each heading use multiple substantive paragraphs, tables where they improve clarity, and explicit evidence from this chart.',
   'For birth Panchanga, interpret Tithi, Nakshatra, Yoga, Karana, Vara, Paksha, Masa and sunrise/sunset only when those values are supplied. Respect the sunrise-anchored civil-day basis and the provisional flag. Do not substitute the instant Moon Nakshatra for the sunrise Panchanga Nakshatra.',
   'For Lagna and house analysis, state each house sign, its lord, planets occupying it, and relevant aspects when those fields are available. Trace the house lord to its actual sign and house. Do not make generic statements that could fit any chart.',
   'For every Graha, interpret the supplied sign, exact degree, house, dignity, retrograde/combust state, Nakshatra and Pada, Navamsha sign, and other supplied varga placements where relevant. If a factor is absent, say it was not supplied.',
@@ -95,7 +95,9 @@ module.exports = async function (req, res) {
     if (!quality.valid) {
       console.warn('Qwen report rejected by completeness gate:', JSON.stringify({
         wordCount: quality.wordCount,
-        missingHeadings: quality.missingHeadings
+        missingHeadings: quality.missingHeadings,
+        shortSections: quality.shortSections,
+        evidenceCount: quality.evidenceCount
       }));
       return res.status(502).json({
         ok: false,
