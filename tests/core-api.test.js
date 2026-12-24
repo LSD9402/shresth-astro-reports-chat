@@ -20,6 +20,41 @@ async function invoke(handler,method,body){
   return result;
 }
 
+
+test('Preview beta chart calculation includes the personal life-area interpretation without PostgreSQL',async()=>{
+  const previous={
+    vercel:process.env.VERCEL,
+    environment:process.env.VERCEL_ENV,
+    beta:process.env.BETA_ACCESS_ENABLED,
+    database:process.env.DATABASE_URL
+  };
+  process.env.VERCEL='1';
+  process.env.VERCEL_ENV='preview';
+  process.env.BETA_ACCESS_ENABLED='true';
+  delete process.env.DATABASE_URL;
+  try{
+    const result=await invoke(calculate,'POST',{
+      name:'Preview reading fixture',
+      birthDate:'2000-01-01',
+      birthTime:'12:00',
+      timeAccuracy:'exact',
+      place:'New Delhi, India',
+      latitude:28.6139,
+      longitude:77.209,
+      utcOffsetMinutes:330,
+      timeZone:'Asia/Kolkata'
+    });
+    assert.equal(result.statusCode,200);
+    assert.equal(result.body.access.fullChart,true);
+    assert.equal(result.body.access.personalReadingIncluded,true);
+    assert.equal(result.body.personalReading.sections.length,7);
+  }finally{
+    for(const [key,value] of [['VERCEL',previous.vercel],['VERCEL_ENV',previous.environment],['BETA_ACCESS_ENABLED',previous.beta],['DATABASE_URL',previous.database]]){
+      if(value===undefined)delete process.env[key];else process.env[key]=value;
+    }
+  }
+});
+
 test('POST /api/calculate returns Swiss Ephemeris-aligned positions for a known fixture',async()=>{
   const result=await invoke(calculate,'POST',{
     name:'API fixture',
