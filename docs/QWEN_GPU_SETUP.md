@@ -2,7 +2,7 @@
 
 ## Intended deployment
 
-The owner runs Qwen locally on an NVIDIA GPU. Vercel hosts only the public frontend and thin API functions. The Vercel API calls the local model through a secured, externally reachable HTTPS endpoint.
+The owner runs Qwen locally on an NVIDIA GPU. Vercel hosts only the public frontend and thin API functions. The Vercel API calls the local model through a secured, externally reachable HTTPS endpoint. There is no hosted model provider configured.
 
 There is no per-token model-provider bill in this architecture. Hardware, electricity, internet and any tunnel/hosting plan costs remain the owner's infrastructure costs.
 
@@ -48,7 +48,7 @@ Browser
 
 ## Model and runtime
 
-Use the aligned official Qwen 3.8 27B checkpoint, not a Heretic/abliterated variant. Select the serving runtime based on the actual GPU model, VRAM, system RAM and quantisation. The previous AirLLM/T4 Colab run was a short inference proof, not a persistent production server.
+Use the aligned official Qwen 3.8 27B checkpoint, not a Heretic/abliterated variant. Select the serving runtime based on the actual GPU model, VRAM, system RAM and quantisation. The previous AirLLM/T4 Colab run was a short inference proof, not a persistent production server. The intended runtime is the owner's NVIDIA GPU machine.
 
 Do not assume a quantised 27B model fits wholly in VRAM. Measure model load, peak VRAM/RAM, prompt processing speed, generation tokens/sec and concurrent request capacity on the actual local machine.
 
@@ -64,9 +64,10 @@ Do not assume a quantised 27B model fits wholly in VRAM. Measure model load, pea
 8. Run a real chart-grounded chat request and a report request; verify output, latency, error handling and usage controls.
 9. Keep the service unavailable to customers until the tests pass.
 
-## Optional managed provider compatibility
+## Inference provider policy
 
-The code retains optional Vercel AI Gateway support for a future architecture change. Do not set `AI_GATEWAY_API_KEY` for the intended local-GPU setup. If both gateway and self-hosted variables exist, the explicit `QWEN_API_BASE_URL` takes precedence.
+Local NVIDIA GPU inference is the selected architecture. Do not add a managed inference provider or paid gateway to the deployment configuration.
+
 
 ## Product grounding and access
 
