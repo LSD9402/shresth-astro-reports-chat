@@ -19,6 +19,7 @@ function validChart() {
     positions: ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu']
       .map(planet => ({ planet, sign: 'Mesha' })),
     houses: [{ number: 1, sign: 'Mesha', lord: 'Mars', planets: ['Sun'] }],
+    birthPanchanga: { tithi: { name: 'Shukla Pratipada' }, nakshatra: { name: 'Ashwini' }, provisional: false },
     vargas: { d9: { key: 'd9', name: 'D9 Navamsha', planets: { Sun: { sign: 'Simha' } } } },
     dasha: { system: 'Vimshottari', periods: [] },
     yogas: [],
@@ -38,6 +39,7 @@ test('report context passes divisional, house and timing evidence to the report 
   const payload = buildReportPayload(validChart());
   assert.equal(payload.reportType, 'Comprehensive Vedic Jyotisha birth-chart analysis');
   assert.equal(payload.birthChart.houses[0].lord, 'Mars');
+  assert.equal(payload.birthChart.birthPanchanga.tithi.name, 'Shukla Pratipada');
   assert.ok(payload.divisionalCharts.d9);
   assert.equal(payload.vimshottari.system, 'Vimshottari');
   assert.equal(payload.requiredReportStructure.length, REQUIRED_REPORT_HEADINGS.length);
