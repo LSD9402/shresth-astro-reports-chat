@@ -65,10 +65,44 @@ function renderYogas(chart) {
     '<div class="yoga-item"><strong>'+safe(item.name)+'</strong><p>'+safe(item.basis)+' '+(item.status==='review required'?'Regional cancellation rules are not applied.':'This is a limited sign-based rule check.')+'</p></div>'
   ).join(''):'<p class="empty-note">No listed rule matched in this limited check. This is not a complete Yoga or Doṣa assessment.</p>';
 }
-function renderNavamsa(chart) {
-  $('navamsaList').innerHTML=chart.positions.map(p=>
-    '<div class="navamsa-item"><span>'+safe(p.planet)+'</span><strong>'+safe(p.navamsaSign)+'</strong></div>'
+function renderVargaTable(chart,key) {
+  const target=$('vargaTable'),description=$('vargaDescription');
+  const varga=chart.vargas&&chart.vargas[key];
+  if(!varga){target.innerHTML='<tr><td colspan="3">This divisional chart was not returned by the calculation engine.</td></tr>';return;}
+  description.textContent=varga.traditionalDomain+' · '+(varga.classification==='core'?'Shodashavarga core':'Supplementary division')+
+    (varga.ascendant?' · Varga Lagna: '+varga.ascendant.sign:' · Varga Lagna withheld because birth time is unknown');
+  target.innerHTML=Object.entries(varga.planets||{}).map(([planet,item])=>
+    '<tr><td>'+safe(planet)+'</td><td>'+safe(item.sign||'—')+'</td><td>'+(item.house?'H'+item.house:'—')+'</td></tr>'
   ).join('');
+}
+function renderVargaExplorer(chart) {
+  const select=$('vargaSelector'),vargas=chart.vargas||{};
+  const entries=Object.values(vargas);
+  if(!entries.length){select.innerHTML='<option value="">No varga data returned</option>';renderVargaTable(chart,'');return;}
+  select.innerHTML=entries.map(item=>'<option value="'+safe(item.key)+'">'+safe(item.name)+'</option>').join('');
+  select.value=vargas.d9?'d9':entries[0].key;
+  renderVargaTable(chart,select.value);
+}
+function renderHouseTable(chart) {
+  const houses=Array.isArray(chart.houses)?chart.houses:[];
+  $('houseTable').innerHTML=houses.length?houses.map(item=>
+    '<tr><td>H'+safe(item.number)+'</td><td>'+safe(item.sign||'—')+'</td><td>'+safe(item.lord||'—')+'</td><td>'+safe((item.planets||[]).join(', ')||'—')+'</td></tr>'
+  ).join(''):'<tr><td colspan="4">House positions are withheld because birth time is unknown.</td></tr>';
+}
+function renderAshtakavarga(chart) {
+  const target=$('ashtakavargaSummary'),data=chart.ashtakavarga;
+  if(!data){target.innerHTML='<p class="empty-note">Ashtakavarga is unavailable or withheld because birth time is unknown.</p>';return;}
+  const sav=data.sarva||{};
+  const rows=Array.isArray(sav.houseStrengths)?sav.houseStrengths:[];
+  const grahas=Array.isArray(data.planets)?data.planets:[];
+  target.innerHTML=
+    '<p><strong>Sarvashtakavarga:</strong> '+safe(sav.totalBindus)+' total bindus · '+safe(sav.averageBindus)+' average per sign</p>'+
+    (rows.length?'<div class="table-scroll"><table class="data-table"><thead><tr><th>House</th><th>Bindus</th><th>Strength</th></tr></thead><tbody>'+
+      rows.map(item=>'<tr><td>H'+safe(item.house)+' · '+safe(item.sign||'')+'</td><td>'+safe(item.bindus)+'</td><td>'+safe(item.strength)+'</td></tr>').join('')+
+      '</tbody></table></div>':'')+
+    '<details><summary>Bhinnashtakavarga by Graha</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>Graha</th><th>Total bindus</th></tr></thead><tbody>'+
+      grahas.map(item=>'<tr><td>'+safe(item.planet)+'</td><td>'+safe(item.totalBindus)+'</td></tr>').join('')+
+      '</tbody></table></div></details>';
 }
 function renderChart(chart) {
   $('resultTitle').textContent=(chart.profile.name||'Birth chart')+' · Birth chart';
@@ -84,7 +118,7 @@ function renderChart(chart) {
   $('positions').innerHTML=chart.positions.map(p=>
     '<tr><td>'+safe(p.planet)+'</td><td>'+safe(p.sign)+'</td><td>'+safe(p.degreeFormatted)+'</td><td>'+(p.house?'<span class="house-pill">H'+p.house+'</span>':'—')+'</td><td>'+safe(p.navamsaSign)+'</td></tr>'
   ).join('');
-  renderRasi(chart);renderDasha(chart);renderYogas(chart);renderNavamsa(chart);
+  renderRasi(chart);renderDasha(chart);renderYogas(chart);renderVargaExplorer(chart);renderHouseTable(chart);renderAshtakavarga(chart);
   const warningText=[...(chart.timeWarnings||[]),...(chart.limitations||[])];
   $('reportStatus').textContent=warningText.length?'Review the calculation notes and limitations below before interpreting the chart.':'Chart calculated. Review the method notes before relying on interpretations.';
   $('reportStatus').classList.remove('is-error','is-success');
@@ -183,6 +217,7 @@ $('birthForm').addEventListener('submit',async(event)=>{
 $('sampleProfile').addEventListener('click',loadSample);
 $('accuracy').addEventListener('change',()=>{ $('birthTime').required=$('accuracy').value!=='unknown'; $('birthTime').disabled=$('accuracy').value==='unknown'; });
 $('generateReport').addEventListener('click',makeReport);
+$('vargaSelector').addEventListener('change',()=>{if(chartData)renderVargaTable(chartData,$('vargaSelector').value);});
 $('chatForm').addEventListener('submit',sendChat);
 $('checkAI').addEventListener('click',checkAI);
 $('printReport').addEventListener('click',()=>window.print());
