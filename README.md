@@ -14,7 +14,7 @@ A chart-calculation and Vedic Jyotisha interpretation application being develope
 - Lahiri/Chitrapaksha ayanamsa; mean lunar nodes; whole-sign D1 houses.
 - Birth time accepts IANA time zones, including date-specific historical offsets. Nonexistent and ambiguous daylight-saving wall times are rejected instead of guessed. Fixed UTC offset is a fallback.
 - Unknown birth time uses a local-noon placeholder for time-sensitive values and withholds time-dependent Ascendant, house and strength systems. Moon Nakshatra and Dasha are marked provisional.
-- Current regression coverage compares three committed numeric fixtures with Swiss Ephemeris/Moshier references. This is a starting point, not a universal accuracy guarantee. A 30–50 chart independent reference suite and qualified practitioner review remain required.
+- Current regression coverage contains 33 numeric fixtures: three original engine-project reference cases plus 30 additional Swiss Ephemeris 2.10.03 / pyswisseph Moshier cases spanning 1925–2050 and diverse global coordinates. Tests cover Lahiri ayanamsa, Ascendant and nine Graha longitudes to recorded tolerances. This is not a universal accuracy guarantee; divisional-boundary-specific reference coverage and qualified practitioner review remain required.
 - D30 and D60 are highly sensitive to birth-time precision; approximate-time results must be qualified.
 
 See [Calculation model and validation](docs/ALGORITHM.md).
