@@ -66,18 +66,44 @@ function buildReportPayload(chart) {
   };
 }
 
-function validateGeneratedReport(markdown) {
+function validateGeneratedReport(markdown, chart = null) {
   const text = String(markdown || '').trim();
   const words = wordCount(text);
   const missingHeadings = REQUIRED_REPORT_HEADINGS.filter(heading =>
     !text.toLowerCase().includes(heading.toLowerCase())
   );
-  const valid = words >= MIN_REPORT_WORDS && missingHeadings.length === 0;
+  const placements = Array.isArray(chart?.positions) ? chart.positions : [];
+  const evidencedPlacements = placements.filter(item => {
+    if (!item?.planet || !item?.sign) return false;
+    const planet = String(item.planet).replace(/[.*+?^{}()|[\]\\]/g, '\\  const valid = words >= MIN_REPORT_WORDS && missingHeadings.length === 0;
   return {
     valid,
     wordCount: words,
     minimumWords: MIN_REPORT_WORDS,
     missingHeadings
+  };');
+    const sign = String(item.sign).replace(/[.*+?^{}()|[\]\\]/g, '\\  const valid = words >= MIN_REPORT_WORDS && missingHeadings.length === 0;
+  return {
+    valid,
+    wordCount: words,
+    minimumWords: MIN_REPORT_WORDS,
+    missingHeadings
+  };');
+    const pattern = new RegExp('(?:\\\\b' + planet + '\\\\b.{0,160}\\\\b' + sign +
+      '\\\\b|\\\\b' + sign + '\\\\b.{0,160}\\\\b' + planet + '\\\\b)', 'i');
+    return pattern.test(text);
+  });
+  const requiredPlacementEvidence = placements.length ? Math.min(6, placements.length) : 0;
+  const evidenceValid = evidencedPlacements.length >= requiredPlacementEvidence;
+  const valid = words >= MIN_REPORT_WORDS && missingHeadings.length === 0 && evidenceValid;
+  return {
+    valid,
+    wordCount: words,
+    minimumWords: MIN_REPORT_WORDS,
+    missingHeadings,
+    evidencedPlacements: evidencedPlacements.map(item => item.planet + ' ' + item.sign),
+    evidenceCount: evidencedPlacements.length,
+    requiredPlacementEvidence
   };
 }
 
