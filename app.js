@@ -8,16 +8,6 @@ const SIGN_NAMES = ['Mesha','Vrishabha','Mithuna','Karka','Simha','Kanya','Tula'
 const SHORT_PLANETS = {Sun:'Su',Moon:'Mo',Mars:'Ma',Mercury:'Me',Jupiter:'Ju',Venus:'Ve',Saturn:'Sa',Rahu:'Ra',Ketu:'Ke'};
 const DEMO_PROFILE = {name:'Test Profile',birthDate:'1990-01-01',birthTime:'06:30',place:'New Delhi, India',latitude:'28.6139',longitude:'77.2090',offset:'330',timeZone:'Asia/Kolkata',accuracy:'exact'};
 const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const chartContext = () => chartData ? {
-  profile:chartData.profile, calculation:chartData.calculation,
-  ascendant:chartData.ascendant, moon:chartData.moon,
-  positions:chartData.positions, houses:chartData.houses, birthPanchanga:chartData.birthPanchanga, vargas:chartData.vargas,
-  grahaDrishti:chartData.grahaDrishti, ashtakavarga:chartData.ashtakavarga,
-  chalit:chartData.chalit, specialLagnas:chartData.specialLagnas,
-  arudhaPadas:chartData.arudhaPadas, yogas:chartData.yogas, dasha:chartData.dasha,
-  limitations:chartData.limitations, timeWarnings:chartData.timeWarnings
-} : null;
-
 function setStatus(element, message, kind='') {
   element.textContent = message;
   element.classList.remove('is-error','is-success');
@@ -293,6 +283,8 @@ $('birthForm').addEventListener('submit',async(event)=>{
   event.preventDefault();
   const button=$('calculate');button.disabled=true;button.innerHTML='Calculating chart…';
   setStatus($('formStatus'),'Calculating planetary positions and timing periods…');
+  chartData=null;birthInput=null;chatHistory=[];
+  $('results').classList.add('hidden');
   const payload={
     name:$('name').value.trim(),birthDate:$('birthDate').value,birthTime:$('accuracy').value==='unknown'?null:$('birthTime').value,
     place:$('place').value.trim(),latitude:Number($('latitude').value),longitude:Number($('longitude').value),
