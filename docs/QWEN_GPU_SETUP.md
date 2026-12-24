@@ -2,6 +2,8 @@
 
 ## Intended deployment
 
+The repository now includes a local AirLLM adapter in `local-inference/server.py`. It exposes the exact OpenAI-compatible endpoints required by the Vercel bridge and can load the Qwen 3.8-27B architecture through AirLLM 4.0.1. See [local-inference/README.md](../local-inference/README.md) for installation and Windows launch instructions. The adapter has syntax validation in CI; it still requires a real GPU-host smoke test.
+
 The owner runs Qwen locally on an NVIDIA GPU. Vercel hosts only the public frontend and thin API functions. The Vercel API calls the local model through a secured, externally reachable HTTPS endpoint. There is no hosted model provider configured.
 
 There is no per-token model-provider bill in this architecture. Hardware, electricity, internet and any tunnel/hosting plan costs remain the owner's infrastructure costs.
