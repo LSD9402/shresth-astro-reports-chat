@@ -69,6 +69,14 @@ Do not assume a quantised 27B model fits wholly in VRAM. Measure model load, pea
 Local NVIDIA GPU inference is the selected architecture. Do not add a managed inference provider or paid gateway to the deployment configuration.
 
 
+## Existing customer plans — preserve unchanged
+
+- **Essentials — ₹149:** Core D1 placements and chart summary.
+- **Complete Vedic — ₹499:** D1, D9, Daśā timeline and report.
+- **Premium + Chat — ₹999:** Complete report and AI Q&A when enabled.
+
+These existing plan definitions are independent of local inference. Do not change tier access as part of model hosting work. Payment and entitlement enforcement remain gated until the account/payment implementation is approved.
+
 ## Product grounding and access
 
 - The calculation engine remains authoritative for placements, degrees, houses, Nakshatra and Daśā dates.
