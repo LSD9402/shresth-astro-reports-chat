@@ -79,6 +79,11 @@ function aspectOffsets(planet) {
   return ASPECT_OFFSETS[planet] || [7];
 }
 
+function ordinal(number) {
+  const value=Number(number), mod100=value%100;
+  return value+(mod100>=11&&mod100<=13?'th':({1:'st',2:'nd',3:'rd'}[value%10]||'th'));
+}
+
 function transitDetails(position, natalAscendantSignIndex) {
   const house = houseFromSign(position.signIndex,natalAscendantSignIndex);
   return {
@@ -196,7 +201,7 @@ function buildDailyDay(natalChart,birthInput,isoDate,asOf) {
   const tone=positive?'Supportive emphasis':reflective?'Reflective emphasis':'Mixed emphasis';
   const signTheme=SIGN_THEMES[transitMoon.sign]||'practical priorities and personal perspective';
   const houseTheme=moonHouse?HOUSE_THEMES[moonHouse]:'Moon-sign themes';
-  const moonText='The transit Moon is in '+transitMoon.sign+' ('+transitMoon.nakshatra+', Pada '+transitMoon.pada+') and '+(moonHouse?'the '+moonHouse+'th sign from your natal Moon in '+natalMoon.sign:'the natal Moon-sign reference')+'. This brings traditional attention to '+houseTheme+'. The sign adds a tone of '+signTheme+'.';
+  const moonText='The transit Moon is in '+transitMoon.sign+' ('+transitMoon.nakshatra+', Pada '+transitMoon.pada+') and '+(moonHouse?'the '+ordinal(moonHouse)+' sign from your natal Moon in '+natalMoon.sign:'the natal Moon-sign reference')+'. This brings traditional attention to '+houseTheme+'. The sign adds a tone of '+signTheme+'.';
   const dasha=natalChart.dasha?.current;
   const dashaText=dasha?.maha?'Your natal Vimshottari background is '+dasha.maha+
     (dasha.antara?' Mahadasha / '+dasha.antara+' Antardasha':' Mahadasha')+
@@ -271,4 +276,4 @@ function buildThreeDayReading(birthInput,options={}) {
   };
 }
 
-module.exports={buildThreeDayReading,validIsoDate,addDays,houseFromSign,transitDetails,domainContacts,taraReading};
+module.exports={buildThreeDayReading,validIsoDate,addDays,houseFromSign,transitDetails,domainContacts,taraReading,ordinal};
