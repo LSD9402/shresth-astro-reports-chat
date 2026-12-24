@@ -31,10 +31,14 @@ module.exports = async function (req, res) {
   catch (_) { return res.status(400).json({ error: 'The server calculation returned invalid JSON.' }); }
   if (chartSize > 60000) return res.status(413).json({ error: 'Calculated chart context is too large.' });
 
+  // Browser history is untrusted. Only prior user questions are accepted;
+  // client-supplied assistant messages could otherwise inject false chart facts
+  // or instructions into the model's conversation context.
   const history = Array.isArray(body.history)
-    ? body.history.slice(-10)
-      .filter(item => item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string')
-      .map(item => ({ role: item.role, content: item.content.slice(0, 1800) }))
+    ? body.history.slice(-20)
+      .filter(item => item && item.role === 'user' && typeof item.content === 'string')
+      .slice(-10)
+      .map(item => ({ role: 'user', content: item.content.slice(0, 1800) }))
     : [];
 
   try {
