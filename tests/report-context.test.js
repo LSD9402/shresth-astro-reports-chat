@@ -23,6 +23,7 @@ function validChart() {
     vargas: { d9: { key: 'd9', name: 'D9 Navamsha', planets: { Sun: { sign: 'Simha' } } } },
     dasha: { system: 'Vimshottari', periods: [] },
     yogas: [],
+    yogaAssessment: { status: 'evaluated', message: 'No rule-library matches were returned.' },
     limitations: []
   };
 }
