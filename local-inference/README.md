@@ -18,11 +18,11 @@ python -m pip install --upgrade pip
 pip install -r local-inference\requirements.txt
 ```
 
-The launcher defaults to the Hugging Face model ID `Qwen/Qwen3.8-27B`, 4-bit AirLLM compression, a 16,384-token context ceiling and a 6,500-token output ceiling. Edit `start-windows.ps1` to point `QWEN_MODEL_PATH` at an existing local checkpoint and `QWEN_SHARDS_PATH` at the existing split-shard directory if those files are already present. Do not point `QWEN_MODEL_PATH` at a shard directory unless it also contains the model configuration/tokenizer files expected by Transformers.
+The launcher defaults to the Hugging Face model ID `Qwen/Qwen3.8-27B`, 4-bit AirLLM compression, a 16,384-token context ceiling and a 6,500-token output ceiling. On start, it prompts for an alternate checkpoint path, an optional existing split-shard directory, and a bearer secret without echoing the secret. Use the same secret later as Vercel Preview's `QWEN_API_KEY`. Do not point `QWEN_MODEL_PATH` at a shard directory unless it also contains the model configuration/tokenizer files expected by Transformers.
 
 ## Start and test locally
 
-Set a unique `QWEN_API_KEY` in `start-windows.ps1`, then run:
+Run the launcher and enter a strong local API bearer secret when prompted:
 
 ```powershell
 .\local-inference\start-windows.ps1
