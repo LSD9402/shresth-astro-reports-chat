@@ -88,7 +88,9 @@ module.exports = async function (req, res) {
       kind: 'report',
       messages,
       maxTokens: 6500,
-      temperature: 0.25,
+      temperature: 1.0,
+      topP: 0.95,
+      topK: 20,
       timeoutMs: 240000
     });
     const quality = validateGeneratedReport(result.answer, chart);
