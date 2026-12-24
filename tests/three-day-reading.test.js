@@ -59,5 +59,5 @@ test('date and sign helpers validate and advance calendar days across month boun
 test('Tara Bala identifies supportive and effortful nine-star groups',()=>{
   assert.equal(taraReading('Ashwini','Bharani').name,'Sampat');
   assert.equal(taraReading('Ashwini','Krittika').quality,'caution');
-  assert.equal(taraReading('Ashwini','Pushya').name,'Sadhaka');
+  assert.equal(taraReading('Ashwini','Ardra').name,'Sadhaka');
 });
