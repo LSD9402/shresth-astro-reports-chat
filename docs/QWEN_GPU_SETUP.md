@@ -1,137 +1,93 @@
-# Local NVIDIA GPU inference for Qwen 3.8 27B
+# Qwen 3.8-27B on Google Colab GPU
 
-## Intended deployment
+## Correct deployment architecture
 
-The repository now includes a local AirLLM adapter in `local-inference/server.py`. It exposes the exact OpenAI-compatible endpoints required by the Vercel bridge and can load the Qwen 3.8-27B architecture through AirLLM 4.0.1. See [local-inference/README.md](../local-inference/README.md) for installation and Windows launch instructions. The adapter has syntax validation in CI; it still requires a real GPU-host smoke test.
+The model runs in **Google Colab**, using the Colab-assigned NVIDIA GPU. It does not run on the user's Windows PC and is not hosted by Vercel.
 
-The owner runs Qwen locally on an NVIDIA GPU. Vercel hosts only the public frontend and thin API functions. The Vercel API calls the local model through a secured, externally reachable HTTPS endpoint. There is no hosted model provider configured.
+    Browser
+      -> Vercel frontend + API
+      -> HTTPS + Cloudflare Access Service Auth
+      -> named Cloudflare Tunnel
+      -> Google Colab runtime (127.0.0.1:8000)
+      -> AirLLM 4.0.1
+      -> Qwen/Qwen3.8-27B
 
-There is no per-token model-provider bill in this architecture. Hardware, electricity, internet and any tunnel/hosting plan costs remain the owner's infrastructure costs.
+Vercel is only the application/API layer. Colab hosts the inference process. The selected architecture has no paid inference API or hosted model gateway.
 
-## Inference server contract
+## One-time Cloudflare setup
 
-The application expects an OpenAI-compatible chat-completions endpoint:
-- Base URL: `https://<secured-hostname>/v1`
-- Chat path: `/chat/completions`
-- Models path: `/models`
-- Authentication: bearer token in `QWEN_API_KEY`
-- Model alias: the exact alias returned by the local server's `/v1/models`
+Use a **remotely managed named tunnel**, not a temporary Quick Tunnel.
 
-The application environment variables are:
-- `QWEN_API_BASE_URL`: externally reachable HTTPS base URL, ending in `/v1`.
-- `QWEN_API_KEY`: strong secret token accepted by the inference gateway.
-- `QWEN_MODEL`: model alias served by the GPU host.
-- `QWEN_CHAT_MODEL`: optional chat-specific alias.
-- `QWEN_REPORT_MODEL`: optional report-specific alias.
-- `QWEN_CF_ACCESS_CLIENT_ID` and `QWEN_CF_ACCESS_CLIENT_SECRET`: optional Cloudflare Access service-token credentials when using Cloudflare Access.
+1. In Cloudflare Zero Trust, open Networks → Tunnels and create a named tunnel, for example shresth-qwen-colab.
+2. Add a public hostname, for example qwen.<YOUR_DOMAIN>, and route it to http://localhost:8000. Keep the tunnel's ingress restricted to this hostname.
+3. Open Access → Applications and add a Self-hosted application for qwen.<YOUR_DOMAIN>.
+4. Create a Cloudflare Service Token. Add an application policy with action Service Auth and an Include rule for that service token. Do not use an interactive user login policy for the Vercel-to-Colab machine request.
+5. Copy the tunnel token, service-token Client ID and service-token Client Secret. Treat all three as secrets. Do not commit them or paste them into source files or chat.
 
-Store these as encrypted/sensitive Vercel environment variables. Never put them in frontend JavaScript or Git.
+Official Cloudflare guidance:
+- https://developers.cloudflare.com/tunnel/get-started/
+- https://developers.cloudflare.com/tunnel/reference/tunnel-tokens/
+- https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/
+- https://developers.cloudflare.com/cloudflare-one/access-controls/authenticate-agents/
 
-## Network security
+## Start model and tunnel together
 
-Recommended topology:
+Open colab/Shresth_Qwen_Colab_Runtime.ipynb in Google Colab and select a GPU runtime.
 
-```text
-Browser
-  -> Vercel frontend/API
-  -> authenticated HTTPS / Cloudflare Access
-  -> Cloudflare Tunnel
-  -> local NVIDIA GPU host
-  -> local OpenAI-compatible inference server
-  -> Qwen 3.8 27B
-```
+The notebook performs the startup sequence in one run:
+1. Verifies Colab and CUDA GPU availability.
+2. Clones the working application branch and installs AirLLM 4.0.1, Transformers 5.8+, FastAPI and Uvicorn without explicitly reinstalling PyTorch.
+3. Uses Qwen/Qwen3.8-27B, 4-bit compression and the prior AirLLM shard path /content/airllm_qwen38_27b_4bit_shards by default. The path can be edited to reuse an existing folder or a mounted Google Drive folder.
+4. Starts local-inference/server.py and the named Cloudflare Tunnel in the same startup cell.
+5. Waits for the model health endpoint, verifies Cloudflare Access plus bearer authentication, and performs a real chat completion through the public HTTPS endpoint.
+6. Checks the Vercel Preview /api/llm-status endpoint after the Vercel variables are saved and redeployed.
 
-- Do not port-forward an unauthenticated model server to the internet.
-- Keep a strong bearer token and TLS.
-- Prefer Cloudflare Access service tokens for machine-to-machine access.
-- Restrict inbound access at the local firewall to the tunnel agent.
-- Add request timeouts, concurrency limits, rate limits, queueing and usage logging.
-- Do not expose model management or shell/admin endpoints.
+The notebook asks for the Cloudflare tunnel token and Access service-token values using hidden input. If no existing QWEN_API_KEY is supplied, it generates a strong bearer key once and displays it so it can be saved in Vercel Preview. Use the same key on subsequent Colab starts.
 
-## Windows Cloudflare Tunnel and Access setup
+## Vercel Preview environment
 
-Use a locally-managed named tunnel. Do not use a temporary Quick Tunnel for a production-like model endpoint.
+Set these in the Vercel project's Preview environment. Use the same values for Production only after a separately approved production launch; do not promote or enable payments as part of this change.
 
-1. Install `cloudflared` on the NVIDIA GPU PC and sign in:
-   ```powershell
-   cloudflared tunnel login
-   cloudflared tunnel create shresth-qwen
-   ```
-   Save the tunnel UUID shown by the command. The credentials JSON is created under `%USERPROFILE%\.cloudflared\`; keep it on the GPU host and out of Git.
+| Variable | Value |
+|---|---|
+| QWEN_API_BASE_URL | https://qwen.<YOUR_DOMAIN>/v1 |
+| QWEN_API_KEY | Same bearer key entered in the Colab notebook |
+| QWEN_MODEL | shresth-qwen38-27b-q4km |
+| QWEN_CF_ACCESS_CLIENT_ID | Cloudflare Access Service Token Client ID |
+| QWEN_CF_ACCESS_CLIENT_SECRET | Cloudflare Access Service Token Client Secret |
 
-2. Add the public DNS route for a hostname on a domain in the Cloudflare account:
-   ```powershell
-   cloudflared tunnel route dns shresth-qwen qwen.<YOUR_DOMAIN>
-   ```
+After saving the values, redeploy the Preview/staging deployment so its serverless functions receive the new environment.
 
-3. Copy `deploy/cloudflared/config.yml.example` to `%USERPROFILE%\.cloudflared\config.yml`. Replace the tunnel UUID, Windows username, credentials path and hostname. Keep the origin service as `http://127.0.0.1:8000`; the model server must listen on loopback, not on a public network interface.
+## Model/runtime settings
 
-4. Start and verify the tunnel:
-   ```powershell
-   cloudflared tunnel run shresth-qwen
-   cloudflared tunnel info shresth-qwen
-   ```
-   Keep this process running, or install it as a Windows service after interactive testing passes.
+Default notebook settings:
+- Checkpoint: Qwen/Qwen3.8-27B
+- AirLLM: 4.0.1
+- Compression: 4bit
+- Device: cuda:0
+- Context ceiling: 16,384 tokens
+- Output ceiling: 6,500 tokens
+- Serialized inference: one generation at a time
 
-5. Protect the hostname with Cloudflare Access:
-   - In Zero Trust, create a Service Token under **Access controls → Service credentials → Service Tokens**.
-   - Create a **Self-hosted** Access application for `qwen.<YOUR_DOMAIN>`.
-   - Add a policy whose action is **Service Auth**, with an Include rule selecting only the service token created above. Do not use a normal interactive Allow policy for this machine-to-machine API.
-   - Save the Client ID and Client Secret once. Store them as Vercel Preview environment variables `QWEN_CF_ACCESS_CLIENT_ID` and `QWEN_CF_ACCESS_CLIENT_SECRET`. Never commit or paste them into chat.
+The previous experiment used a Colab Tesla T4 and an 18-shard AirLLM directory. The notebook reports the actual GPU assigned to each new runtime and tests model loading and inference; it does not assume that every Colab plan or GPU allocation is equivalent. If the model fails to load or the test completion fails, the notebook shows the startup log and the application must remain in its unavailable state.
 
-6. Configure Vercel Preview variables:
-   - `QWEN_API_BASE_URL=https://qwen.<YOUR_DOMAIN>/v1`
-   - `QWEN_MODEL=<exact model id from /v1/models>`
-   - `QWEN_CF_ACCESS_CLIENT_ID=<service-token client id>`
-   - `QWEN_CF_ACCESS_CLIENT_SECRET=<service-token client secret>`
-   - Optional `QWEN_CHAT_MODEL` and `QWEN_REPORT_MODEL` if the server exposes distinct model aliases.
-   - Use `QWEN_API_KEY` only when the local inference gateway also requires a bearer token.
+The /content filesystem is ephemeral. Mount Google Drive and set QWEN_SHARDS_PATH to a persistent Drive folder only when needed; model-layer reads from Drive can be slower. Colab sessions can disconnect or expire, which terminates both the model and tunnel. Restart the notebook to reconnect.
 
-7. From the GPU PC, verify `https://qwen.<YOUR_DOMAIN>/v1/models` with both Access service-token headers, then run `npm run qwen:smoke` using the secured base URL and the service-token variables. Redeploy staging and verify `/api/llm-status`, a real chart-grounded chat and a full report.
+## Security and operating rules
 
-Important: a Cloudflare Tunnel publishes the hostname to the Internet. Access must be configured with the Service Auth policy before the route is exposed. Keep the local inference service bound to loopback, and do not expose Ollama/vLLM/llama.cpp admin or management APIs through this hostname.
+- The inference server binds only to 127.0.0.1:8000.
+- Publish the server only through the named Cloudflare Tunnel protected by a Service Auth policy.
+- Keep the bearer key and all Cloudflare tokens out of Git and frontend JavaScript.
+- Never use an unauthenticated Quick Tunnel or expose port 8000 directly.
+- Do not add paid inference providers.
+- Do not enable customer payments or promote production in this task.
 
-Official Cloudflare references:
-- [Create and publish a named Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/get-started/)
-- [Locally-managed tunnel configuration](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/create-local-tunnel/)
-- [Cloudflare Access service tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
-- [Service Auth policy for machine-to-machine calls](https://developers.cloudflare.com/cloudflare-one/access-controls/authenticate-agents/)
+## Readiness criteria
 
-## Model and runtime
+The system is connected only when all of these checks pass:
+1. Colab reports a CUDA GPU and /health returns modelReady: true.
+2. Public /v1/models works through Cloudflare Access and bearer authentication.
+3. A real public /v1/chat/completions returns non-empty model output.
+4. Vercel Preview /api/llm-status returns HTTP 200 with ready: true.
 
-Use the aligned official Qwen 3.8 27B checkpoint, not a Heretic/abliterated variant. Select the serving runtime based on the actual GPU model, VRAM, system RAM and quantisation. The previous AirLLM/T4 Colab run was a short inference proof, not a persistent production server. The intended runtime is the owner's NVIDIA GPU machine.
-
-Do not assume a quantised 27B model fits wholly in VRAM. Measure model load, peak VRAM/RAM, prompt processing speed, generation tokens/sec and concurrent request capacity on the actual local machine.
-
-## Activation checklist
-
-1. Confirm the NVIDIA GPU model, VRAM, driver and available system RAM.
-2. Choose and install a compatible local inference server.
-3. Start the model and verify local `/v1/models` and `/v1/chat/completions`.
-4. Run `QWEN_API_BASE_URL=http://127.0.0.1:8000/v1 QWEN_MODEL=<exact-model-id> npm run qwen:smoke` (set `QWEN_API_KEY` if the local server requires it). The command checks the model IDs and performs both a live chat completion and a report completion. It prints response latency and size without printing credentials.
-5. Create a Cloudflare Tunnel and protect it with Cloudflare Access or equivalent machine authentication.
-6. Set the Vercel encrypted environment variables above.
-7. Redeploy the staging API.
-8. Verify `GET /api/llm-status` reports the endpoint and both model aliases ready.
-9. Run a real chart-grounded chat request and a report request; verify output, latency, error handling and usage controls.
-10. Keep the service unavailable to customers until the tests pass.
-
-## Inference provider policy
-
-Local NVIDIA GPU inference is the selected architecture. Do not add a managed inference provider or paid gateway to the deployment configuration.
-
-
-## Existing customer plans — preserve unchanged
-
-- **Essentials — ₹149:** Core D1 placements and chart summary.
-- **Complete Vedic — ₹499:** D1, D9, Daśā timeline and report.
-- **Premium + Chat — ₹999:** Complete report and AI Q&A when enabled.
-
-These existing plan definitions are independent of local inference. Do not change tier access as part of model hosting work. Payment and entitlement enforcement remain gated until the account/payment implementation is approved.
-
-## Product grounding and access
-
-- The calculation engine remains authoritative for placements, degrees, houses, Nakshatra and Daśā dates.
-- Qwen interprets supplied chart facts; it must not recalculate or override them.
-- Existing plan tiers, report entitlements and chat-credit limits remain separate application policy.
-- No guaranteed predictions or medical, legal or investment advice.
+An HTTP 200 from Vercel's health route alone does not prove that Qwen inference is connected.
