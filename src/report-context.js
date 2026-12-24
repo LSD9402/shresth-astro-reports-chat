@@ -87,6 +87,14 @@ function fingerprintReportChart(chart) {
   payload.calculation.calculationAsOf = null;
   if (payload.vimshottari && typeof payload.vimshottari === 'object') {
     payload.vimshottari.current = null;
+    const removeProgress = period => {
+      if (!period || typeof period !== 'object') return;
+      delete period.progressPercent;
+      if (Array.isArray(period.subPeriods)) period.subPeriods.forEach(removeProgress);
+    };
+    if (Array.isArray(payload.vimshottari.periods)) {
+      payload.vimshottari.periods.forEach(removeProgress);
+    }
   }
   return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
