@@ -111,7 +111,7 @@ module.exports = async function (req, res) {
     return res.status(200).json({
       ok: true,
       report: result.answer,
-      engine: 'Local NVIDIA GPU',
+      engine: 'Google Colab GPU',
       model: result.model,
       usage: result.usage,
       quality,
@@ -125,7 +125,7 @@ module.exports = async function (req, res) {
       code: error?.code || 'AI_ERROR',
       error: error?.message && ['AI_NOT_CONFIGURED', 'QWEN_TIMEOUT'].includes(error.code)
         ? error.message
-        : 'The local Qwen inference service could not generate the report. Check the GPU host, model server and network access.'
+        : 'The local Qwen inference service could not generate the report. Check the Google Colab runtime, model server and Cloudflare Tunnel.'
     });
   }
 };
