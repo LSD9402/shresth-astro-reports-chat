@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const calculate=require('../api/calculate');
 const chat=require('../api/chat');
 const report=require('../api/report');
+const llmStatus=require('../api/llm-status');
 
 async function invoke(handler,method,body){
   const result={statusCode:200,body:null,headers:{}};
@@ -125,4 +126,65 @@ test('IANA timezone is sufficient without a redundant fixed UTC offset',async()=
   assert.equal(result.statusCode,200);
   assert.equal(result.body.chart.profile.utcInstant,'2024-07-15T16:00:00.000Z');
   assert.equal(result.body.chart.profile.utcOffsetMinutes,-240);
+});
+
+test('POST /api/chat still invokes Qwen when the optional prompt normaliser fails',async()=>{
+  const previous={
+    base:process.env.QWEN_API_BASE_URL,key:process.env.QWEN_API_KEY,
+    model:process.env.QWEN_MODEL,vercel:process.env.VERCEL,fetch:global.fetch
+  };
+  let calls=0;
+  try{
+    process.env.QWEN_API_BASE_URL='http://127.0.0.1:8000/v1';
+    process.env.QWEN_API_KEY='local-test-key';
+    process.env.QWEN_MODEL='qwen-test';
+    delete process.env.VERCEL;
+    global.fetch=async()=>{
+      calls+=1;
+      if(calls===1) return {ok:false,status:500,json:async()=>({error:'normaliser unavailable'})};
+      return {ok:true,status:200,json:async()=>({
+        model:'qwen-test',
+        choices:[{message:{content:'Your Moon placement is taken from the supplied chart.'}}],
+        usage:{prompt_tokens:10,completion_tokens:10}
+      })};
+    };
+    const result=await invoke(chat,'POST',{question:'Explain my Moon placement',chart:{moon:{sign:'Mesha'}}});
+    assert.equal(result.statusCode,200);
+    assert.equal(result.body.ok,true);
+    assert.match(result.body.answer,/Moon placement/);
+    assert.equal(result.body.normalizedPrompt,'Explain my Moon placement');
+    assert.equal(calls,2);
+  }finally{
+    for(const [key,value] of [['QWEN_API_BASE_URL',previous.base],['QWEN_API_KEY',previous.key],['QWEN_MODEL',previous.model],['VERCEL',previous.vercel]]){
+      if(value===undefined) delete process.env[key]; else process.env[key]=value;
+    }
+    global.fetch=previous.fetch;
+  }
+});
+
+test('GET /api/llm-status does not mark a reachable endpoint ready when model alias is missing',async()=>{
+  const previous={
+    base:process.env.QWEN_API_BASE_URL,key:process.env.QWEN_API_KEY,
+    model:process.env.QWEN_MODEL,chat:process.env.QWEN_CHAT_MODEL,
+    report:process.env.QWEN_REPORT_MODEL,vercel:process.env.VERCEL,fetch:global.fetch
+  };
+  try{
+    process.env.QWEN_API_BASE_URL='http://127.0.0.1:8000/v1';
+    process.env.QWEN_API_KEY='local-test-key';
+    process.env.QWEN_MODEL='missing-alias';
+    process.env.QWEN_CHAT_MODEL='missing-alias';
+    process.env.QWEN_REPORT_MODEL='missing-alias';
+    delete process.env.VERCEL;
+    global.fetch=async()=>({ok:true,status:200,json:async()=>({data:[{id:'actual-qwen-model'}]})});
+    const result=await invoke(llmStatus,'GET',{});
+    assert.equal(result.statusCode,503);
+    assert.equal(result.body.ready,false);
+    assert.equal(result.body.code,'QWEN_MODEL_NOT_FOUND');
+    assert.deepEqual(result.body.availableModels,['actual-qwen-model']);
+  }finally{
+    for(const [key,value] of [['QWEN_API_BASE_URL',previous.base],['QWEN_API_KEY',previous.key],['QWEN_MODEL',previous.model],['QWEN_CHAT_MODEL',previous.chat],['QWEN_REPORT_MODEL',previous.report],['VERCEL',previous.vercel]]){
+      if(value===undefined) delete process.env[key]; else process.env[key]=value;
+    }
+    global.fetch=previous.fetch;
+  }
 });
