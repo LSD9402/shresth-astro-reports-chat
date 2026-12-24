@@ -32,7 +32,7 @@ function config() {
     model,
     chatModel,
     reportModel,
-    provider: 'Local NVIDIA GPU (OpenAI-compatible API)',
+    provider: 'Google Colab GPU (AirLLM OpenAI-compatible API)',
     endpointValid,
     localLoopback,
     hasAuthentication,
@@ -64,7 +64,7 @@ async function requestJson(url, options, timeoutMs) {
   try {
     response = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
   } catch (error) {
-    const e = new Error('The local NVIDIA GPU inference endpoint could not be reached.');
+    const e = new Error('The Google Colab Qwen inference endpoint could not be reached.');
     e.code = error?.name === 'TimeoutError' ? 'QWEN_TIMEOUT' : 'QWEN_UNREACHABLE';
     throw e;
   }
@@ -80,7 +80,7 @@ async function requestJson(url, options, timeoutMs) {
 
 function notConfiguredError() {
   const e = new Error(
-    'The local NVIDIA GPU endpoint is not configured. Set QWEN_API_BASE_URL to the OpenAI-compatible /v1 endpoint. For remote Vercel calls, use HTTPS and configure QWEN_API_KEY or both Cloudflare Access service-token values. Localhost development can run without a key.'
+    'The Google Colab Qwen endpoint is not configured. Set QWEN_API_BASE_URL to the Colab-hosted OpenAI-compatible /v1 endpoint. For remote Vercel calls, use HTTPS and configure QWEN_API_KEY or both Cloudflare Access service-token values. Localhost development can run without a key.'
   );
   e.code = 'AI_NOT_CONFIGURED';
   return e;
