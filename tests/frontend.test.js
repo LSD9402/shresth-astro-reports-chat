@@ -54,8 +54,8 @@ function mockChart() {
 }
 
 test('frontend chart, report fallback, chart Q&A and disabled payment safeguards work without AI', async () => {
-  const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-  const script=fs.readFileSync(path.join(__dirname,'../public/app.js'),'utf8');
+  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  const script=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
   const ids=[...html.matchAll(/id="([^"]+)"/g)].map(match=>match[1]);
   const elements=Object.fromEntries([...new Set(ids)].map(id=>[id,new FakeElement(id)]));
   elements.results.classList.add('hidden');
