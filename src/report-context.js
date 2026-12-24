@@ -1,5 +1,6 @@
 'use strict';
 
+const { createHash } = require('node:crypto');
 const { buildInterpretationEvidence } = require('./interpretation-engine');
 
 const REQUIRED_REPORT_HEADINGS = [
@@ -71,6 +72,23 @@ function buildReportPayload(chart) {
     },
     requiredReportStructure: REQUIRED_REPORT_HEADINGS
   };
+}
+
+
+
+/**
+ * Stable fingerprint for a server-computed chart used to bind asynchronous
+ * report jobs to the birth profile that created them. Excludes calculation
+ * wall-clock time and the active Dasha pointer, which can change while the
+ * same report job is running.
+ */
+function fingerprintReportChart(chart) {
+  const payload = buildReportPayload(chart);
+  payload.calculation.calculationAsOf = null;
+  if (payload.vimshottari && typeof payload.vimshottari === 'object') {
+    payload.vimshottari.current = null;
+  }
+  return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
 
 function validateGeneratedReport(markdown, chart = null) {

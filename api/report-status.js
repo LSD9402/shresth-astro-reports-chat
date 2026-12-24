@@ -1,9 +1,8 @@
 'use strict';
 
-const { createHash } = require('node:crypto');
 const { getReportJob } = require('./_ai-engine');
 const { calculateChartFromBirthInput, ChartInputError } = require('../src/chart-service');
-const { buildReportPayload, validateGeneratedReport } = require('../src/report-context');
+const { fingerprintReportChart, validateGeneratedReport } = require('../src/report-context');
 
 module.exports = async function (req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST required' });
@@ -14,10 +13,10 @@ module.exports = async function (req, res) {
   }
 
   let chart;
-  let payloadJson;
+  let chartHash;
   try {
     chart = calculateChartFromBirthInput(req.body?.birth);
-    payloadJson = JSON.stringify(buildReportPayload(chart));
+    chartHash = fingerprintReportChart(chart);
   } catch (error) {
     const status = error instanceof ChartInputError || error?.statusCode === 400 ? 400 : 500;
     return res.status(status).json({
@@ -27,7 +26,6 @@ module.exports = async function (req, res) {
     });
   }
 
-  const chartHash = createHash('sha256').update(payloadJson).digest('hex');
   try {
     const job = await getReportJob(jobId);
     if (job?.metadata?.chartHash !== chartHash) {

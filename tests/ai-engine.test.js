@@ -47,7 +47,7 @@ test('loopback development endpoint still requires the bearer key enforced by th
   });
 });
 
-test('local endpoint can authenticate with Cloudflare Access service token without a second bearer key', () => {
+test('Vercel Colab endpoint sends both bearer authentication and Cloudflare Access service-token headers', () => {
   withEnv({
     VERCEL: '1',
     QWEN_API_BASE_URL: 'https://qwen.example.test/v1',

@@ -275,14 +275,14 @@ def generate_completion(runtime, tokenizer, torch, lock, messages, max_tokens, t
 
 @app.get("/health")
 async def health(request: Request):
-    return {"ok": True, "service": "Shresth Astro local Qwen", "modelReady": True, **request.app.state.runtime_info}
+    return {"ok": True, "service": "Shresth Astro Colab Qwen", "modelReady": True, **request.app.state.runtime_info}
 
 @app.get("/v1/models")
 async def models(request: Request):
     require_auth(request)
     return {
         "object": "list",
-        "data": [{"id": MODEL_ID, "object": "model", "created": int(time.time()), "owned_by": "local-nvidia"}],
+        "data": [{"id": MODEL_ID, "object": "model", "created": int(time.time()), "owned_by": "colab-nvidia"}],
     }
 
 

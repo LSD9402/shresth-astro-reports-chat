@@ -114,3 +114,24 @@ test('report quality gate rejects reports that omit chart-specific evidence by s
   assert.equal(quality.valid, false);
   assert.ok(quality.missingSectionEvidence.some(item => item.includes('Graha-by-Graha Analysis')));
 });
+
+
+test('report chart fingerprint ignores calculation wall-clock time but changes for a different birth chart', () => {
+  const { calculateChartFromBirthInput } = require('../src/chart-service');
+  const { fingerprintReportChart } = require('../src/report-context');
+  const birth = {
+    name: 'Fingerprint fixture',
+    birthDate: '2000-01-01',
+    birthTime: '12:00',
+    timeAccuracy: 'exact',
+    place: 'New Delhi',
+    latitude: 28.6139,
+    longitude: 77.209,
+    timeZone: 'Asia/Kolkata'
+  };
+  const first = calculateChartFromBirthInput(birth, { asOf: new Date('2026-01-01T00:00:00.000Z') });
+  const later = calculateChartFromBirthInput(birth, { asOf: new Date('2026-12-24T00:00:00.000Z') });
+  const differentBirth = calculateChartFromBirthInput({ ...birth, birthTime: '12:01' }, { asOf: new Date('2026-12-24T00:00:00.000Z') });
+  assert.equal(fingerprintReportChart(first), fingerprintReportChart(later));
+  assert.notEqual(fingerprintReportChart(first), fingerprintReportChart(differentBirth));
+});

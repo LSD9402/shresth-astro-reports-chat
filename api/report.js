@@ -2,12 +2,11 @@
 
 const { createReportJob } = require('./_ai-engine');
 const { searchOntology } = require('./_unity-ontology');
-const { createHash } = require('node:crypto');
 const { calculateChartFromBirthInput, ChartInputError } = require('../src/chart-service');
 const {
   REQUIRED_REPORT_HEADINGS,
   buildReportPayload,
-  validateGeneratedReport
+  fingerprintReportChart
 } = require('../src/report-context');
 
 const SYSTEM_PROMPT = [
@@ -85,7 +84,7 @@ module.exports = async function (req, res) {
           '\nTarget 1,800–2,600 words. Chart-specific paragraphs must cite the supplied sign, house, degree, lord, aspect or period that supports the interpretation. Use the houseLordship index to trace each house lord into its actual placement, and compare supporting and conflicting graha evidence rather than writing isolated planet definitions.'
       }
     ];
-    const chartHash = createHash('sha256').update(payloadJson).digest('hex');
+    const chartHash = fingerprintReportChart(chart);
     const job = await createReportJob({
       messages,
       maxTokens: 6500,
