@@ -1,5 +1,7 @@
 'use strict';
 
+const { buildInterpretationEvidence } = require('./interpretation-engine');
+
 const REQUIRED_REPORT_HEADINGS = [
   'Executive Summary',
   'Calculation Basis and Chart Overview',
@@ -60,6 +62,7 @@ function buildReportPayload(chart) {
       arudhaPadas: chart.arudhaPadas || null
     },
     vimshottari: chart.dasha,
+    interpretationEvidence: buildInterpretationEvidence(chart),
     uncertainty: {
       timeWarnings: Array.isArray(chart.timeWarnings) ? chart.timeWarnings : [],
       limitations: Array.isArray(chart.limitations) ? chart.limitations : []
