@@ -62,7 +62,7 @@ async function requireUser(req,res){
 }
 async function signUp({email,password,displayName}){
  const normalizedEmail=String(email||'').trim().toLowerCase(),name=String(displayName||'').trim();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)||normalizedEmail.length>254)throw Object.assign(new Error('Enter a valid email address.'),{statusCode:400});
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)||normalizedEmail.length>254)throw Object.assign(new Error('Enter a valid email address.'),{statusCode:400});
  if(!name||name.length>100)throw Object.assign(new Error('Enter a display name up to 100 characters.'),{statusCode:400});
  const policy=passwordPolicy(password);if(policy)throw Object.assign(new Error(policy),{statusCode:400});
  if(!mailer.isConfigured())throw Object.assign(new Error('Email verification is not configured. Contact the site administrator before creating an account.'),{statusCode:503,code:'EMAIL_NOT_CONFIGURED'});
@@ -71,7 +71,7 @@ async function signUp({email,password,displayName}){
   await db.query('INSERT INTO astro_users (id,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,false)',[id,normalizedEmail,passwordHash,name]);
  }catch(error){if(error.code==='23505')throw Object.assign(new Error('An account already exists for this email address.'),{statusCode:409});throw error;}
  try{
-  const token=await issueEmailToken(id,'verify'),link=String(process.env.APP_BASE_URL).replace(/\\/+$/,'')+'/verify-email.html?token='+encodeURIComponent(token);
+  const token=await issueEmailToken(id,'verify'),link=String(process.env.APP_BASE_URL).replace(/\/+$/,'')+'/verify-email.html?token='+encodeURIComponent(token);
   await mailer.sendEmail({to:normalizedEmail,subject:'Verify your Shresth Astro account',text:'Verify your account using this link: '+link+' . The link expires in 30 minutes.',html:'<p>Verify your Shresth Astro account.</p><p><a href="'+link+'">Verify email address</a></p><p>This link expires in 30 minutes.</p>'});
  }catch(error){await db.query('DELETE FROM astro_users WHERE id=$1',[id]).catch(()=>{});throw error;}
  return {id,email:normalizedEmail,display_name:name,verificationRequired:true};
