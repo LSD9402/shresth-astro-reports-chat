@@ -203,7 +203,7 @@ function renderAshtakavarga(chart) {
       grahas.map(item=>'<tr><td>'+safe(item.planet)+'</td><td>'+safe(item.totalBindus)+'</td></tr>').join('')+
       '</tbody></table></div></details>';
 }
-function renderChart(chart) {
+function renderChart(chart, personalReading) {
   reportMarkdown = '';
   activeReportId=null;
   if($('saveProfile'))$('saveProfile').disabled=!currentUser;
@@ -230,7 +230,94 @@ function renderChart(chart) {
   $('results').classList.remove('hidden');
   $('narrative').classList.add('hidden');
   $('narrative').textContent='';
+  renderPersonalReading(personalReading);
   checkAI();
+}
+function renderPersonalReading(reading) {
+  const summary=$('personalReadingSummary'),sections=$('personalReadingSections'),method=$('personalReadingMethod');
+  if(!reading){
+    summary.innerHTML='<p class="empty-note">The detailed personal interpretation is not included in this chart tier.</p>';
+    sections.innerHTML='';
+    method.textContent='';
+    return;
+  }
+  summary.innerHTML='<p class="personal-reading-intro">'+safe(reading.summary)+'</p>'+
+    '<div class="reading-keyfacts">'+(reading.keyFacts||[]).map(item=>'<span>'+safe(item)+'</span>').join('')+'</div>';
+  sections.innerHTML=(reading.sections||[]).map((section,index)=>{
+    const paragraphs=String(section.answer||'').split(/\n{2,}/).filter(Boolean);
+    const body=paragraphs.map(paragraph=>'<p>'+safe(paragraph).replace(/\n/g,'<br>')+'</p>').join('');
+    const evidence=(section.evidence||[]).map(item=>'<li>'+safe(item)+'</li>').join('');
+    return '<details class="personal-reading-item" '+(index===0?'open':'')+'>'+
+      '<summary><span class="reading-number">'+String(index+1).padStart(2,'0')+'</span><span>'+safe(section.title)+'</span></summary>'+
+      '<div class="personal-reading-copy">'+body+
+      (evidence?'<details class="reading-evidence"><summary>Chart evidence used</summary><ul>'+evidence+'</ul></details>':'')+
+      '</div></details>';
+  }).join('');
+  method.innerHTML='<span>Calculation method</span> '+safe(reading.method?.zodiac||'Sidereal')+' · '+
+    safe(reading.method?.ayanamsa||'Lahiri')+' · '+safe(reading.method?.houseSystem||'Whole-sign')+
+    ' · Birth-time accuracy: '+safe(reading.method?.birthTimeAccuracy||'not supplied')+
+    '<p>'+safe((reading.method?.limitations||[]).join(' '))+'</p>';
+}
+function renderThreeDayReading(reading) {
+  $('threeDaySummary').innerHTML='<p class="personal-reading-intro">Three consecutive daily snapshots for <strong>'+
+    safe(reading.location?.place||'your birth-chart location')+'</strong>. Your natal Moon is in <strong>'+
+    safe(reading.natal?.moonSign)+'</strong> ('+safe(reading.natal?.nakshatra)+'). '+
+    (reading.natal?.currentDasha?.maha?'Current natal period: <strong>'+safe(reading.natal.currentDasha.maha)+' Mahadasha'+
+      (reading.natal.currentDasha.antara?' / '+safe(reading.natal.currentDasha.antara)+' Antardasha':'')+'</strong>.':'')+
+    '</p>';
+  $('threeDayGrid').innerHTML=(reading.days||[]).map((day,index)=>{
+    const panchanga=day.panchanga?[
+      ['Tithi',day.panchanga.tithi],['Nakshatra',day.panchanga.nakshatra],
+      ['Yoga',day.panchanga.yoga],['Karana',day.panchanga.karana],['Vara',day.panchanga.vara]
+    ].filter(([,value])=>value):[];
+    const domains=(day.domains||[]).map(domain=>
+      '<section class="forecast-domain"><h4>'+safe(domain.label)+'</h4><p>'+safe(domain.reading)+'</p>'+
+      ((domain.evidence||[]).length?'<details><summary>Why this appears in your reading</summary><ul>'+
+        domain.evidence.map(item=>'<li>'+safe(item)+'</li>').join('')+'</ul></details>':'')+
+      '</section>'
+    ).join('');
+    return '<article class="forecast-day-card">'+
+      '<div class="forecast-day-top"><span class="forecast-day-index">DAY '+(index+1)+'</span><span class="forecast-tone">'+safe(day.tone)+'</span></div>'+
+      '<h3>'+safe(day.label)+'</h3><h4 class="forecast-headline">'+safe(day.headline)+'</h4>'+
+      '<p class="forecast-overview">'+safe(day.overview)+'</p>'+
+      '<div class="forecast-moon"><span>TRANSIT MOON</span><strong>'+safe(day.moon.sign)+' · '+safe(day.moon.nakshatra)+'</strong>'+
+      '<small>From natal Moon: '+safe(day.moon.houseFromNatalMoon?ordinalLabel(day.moon.houseFromNatalMoon)+' sign':'not calculated')+
+      ' · Chandra Bala: '+safe(day.moon.chandraBala)+' · Tara Bala: '+safe(day.moon.taraBala?.name||'unavailable')+'</small></div>'+
+      (panchanga.length?'<div class="forecast-panchanga">'+panchanga.map(([label,value])=>'<span><small>'+safe(label)+'</small><strong>'+safe(value)+'</strong></span>').join('')+'</div>':'')+
+      '<div class="forecast-domains">'+domains+'</div>'+
+      '<div class="forecast-action"><span>USEFUL FOCUS</span><p>'+safe(day.practicalAction)+'</p></div>'+
+      '<div class="forecast-caution"><span>KEEP IN MIND</span><p>'+safe(day.mindfulOf)+'</p></div>'+
+      '<details class="forecast-evidence"><summary>Transit calculation evidence</summary><ul>'+(day.evidence||[]).map(item=>'<li>'+safe(item)+'</li>').join('')+'</ul></details>'+
+      '</article>';
+  }).join('');
+  $('threeDayMethod').innerHTML='<span>How this is calculated</span> '+safe(reading.method?.calculation||'Daily sidereal transit snapshots')+
+    '<p>'+safe((reading.method?.limitations||[]).join(' '))+'</p>';
+}
+function ordinalLabel(value) {
+  const number=Number(value);
+  if(!Number.isInteger(number))return String(value);
+  const mod100=number%100;
+  const suffix=mod100>=11&&mod100<=13?'th':({1:'st',2:'nd',3:'rd'}[number%10]||'th');
+  return number+suffix;
+}
+async function makeThreeDayReading(options={}) {
+  if(!birthInput)return;
+  const button=$('generateThreeDay'),status=$('threeDayStatus');
+  button.disabled=true;
+  if(!options.quiet)button.textContent='Calculating…';
+  setStatus(status,'Calculating daily transits and comparing them with your natal chart.');
+  try{
+    const startDate=$('forecastStartDate').value;
+    const data=await postJson('/api/three-day',{birth:birthInput,startDate});
+    renderThreeDayReading(data.reading);
+    setStatus(status,'Your personal three-day reading is ready. Dates and planetary positions come from the calculation engine.','is-success');
+  }catch(error){
+    $('threeDayGrid').innerHTML='';
+    setStatus(status,'THREE-DAY READING NOT GENERATED. '+error.message,'is-error');
+  }finally{
+    button.disabled=false;
+    button.textContent='Read my 3 days';
+  }
 }
 async function makeReport() {
   if(!chartData)return;
@@ -246,7 +333,9 @@ async function makeReport() {
     const statusResponse=await fetch('/api/llm-status');
     const llm=await statusResponse.json().catch(()=>({message:'The AI status endpoint returned an unreadable response.'}));
     if(!statusResponse.ok||!llm.ok){
-      throw new Error(llm.message||llm.error||'The configured Qwen on Colab model is not ready.');
+      const unavailable=new Error(llm.message||llm.error||'The configured Qwen on Colab model is not ready.');
+      unavailable.code=llm.code||'QWEN_NOT_READY';
+      throw unavailable;
     }
 
     const queued=await postJson('/api/report',{birth:birthInput,profileId:activeProfileId});
@@ -306,7 +395,12 @@ async function makeReport() {
       const short=(error.quality.shortSections||[]).map(item=>item.heading).join(', ')||'none';
       qualityDetail=' Completeness: '+error.quality.wordCount+'/'+error.quality.minimumWords+' words. Missing headings: '+missing+'. Sections below minimum length: '+short+'.';
     }
-    setStatus(status,'REPORT NOT GENERATED. '+error.message+qualityDetail+' Check that Google Colab remains connected.','is-error');
+    const code=error.code?' ['+error.code+']':'';
+    const localReading=' Your calculated chart, personal interpretation and three-day transit reading remain available above; they do not require Colab.';
+    const nextStep=error.code==='QWEN_UNREACHABLE'||error.code==='QWEN_UPSTREAM_ERROR'||error.code==='AI_NOT_CONFIGURED'
+      ? ' The AI report service is separate from the chart engine. Restore the Colab HTTPS tunnel and confirm /api/llm-status before retrying.'
+      : ' Review the report validation details and retry only after correcting the reported issue.';
+    setStatus(status,'REPORT NOT GENERATED'+code+': '+error.message+qualityDetail+localReading+nextStep,'is-error');
   }finally{button.disabled=false;button.textContent='Generate AI report';}
 }
 
@@ -367,9 +461,9 @@ async function checkAI() {
   const status=$('aiStatus'),badge=$('aiBadge');
   try{
     const response=await fetch('/api/llm-status'),data=await response.json();
-    if(response.ok&&data.ok){const ontology=data.ontology?.ready?'Unity Ontology connected':'Unity Ontology not configured';setStatus(status,'Qwen GPU model is reachable. ASD-STE100-inspired prompt normalisation is active. '+ontology+'.','is-success');badge.textContent='Qwen connected';}
-    else{setStatus(status,'Colab Qwen is unavailable. Chart calculations remain visible, but AI reports and AI chat are disabled until the Colab GPU endpoint is connected.','is-error');badge.textContent='Qwen unavailable';}
-  }catch(_){setStatus(status,'AI service could not be reached. AI reports and chat are unavailable; no scripted substitute will be shown.','is-error');badge.textContent='Qwen unavailable';}
+    if(response.ok&&data.ok){const ontology=data.ontology?.ready?'Unity Ontology connected':'Unity Ontology optional';setStatus(status,'Qwen GPU model is reachable. AI reports and chat are available. '+ontology+'.','is-success');badge.textContent='Qwen connected';}
+    else{const reason=data.message||'The model endpoint is not reachable from the application server.';setStatus(status,'AI report/chat unavailable ['+(data.code||'QWEN_NOT_READY')+']: '+reason+' Your personal reading and three-day forecast remain available.','is-error');badge.textContent='Qwen unavailable';}
+  }catch(_){setStatus(status,'AI service could not be reached. This does not disable the deterministic personal reading or three-day forecast.','is-error');badge.textContent='Qwen unavailable';}
 }
 function loadSample() {
   Object.entries(DEMO_PROFILE).forEach(([id,value])=>{if($(id))$(id).value=value;});
@@ -387,6 +481,7 @@ function selectPlan(plan) {
   $('plans').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
+$('forecastStartDate').value=new Intl.DateTimeFormat('en-CA').format(new Date());
 $('birthForm').addEventListener('submit',async(event)=>{
   event.preventDefault();
   const button=$('calculate');button.disabled=true;button.innerHTML='Calculating chart…';
@@ -411,6 +506,7 @@ $('birthForm').addEventListener('submit',async(event)=>{
 });
 $('sampleProfile').addEventListener('click',loadSample);
 $('accuracy').addEventListener('change',()=>{ $('birthTime').required=$('accuracy').value!=='unknown'; $('birthTime').disabled=$('accuracy').value==='unknown'; });
+$('generateThreeDay').addEventListener('click',()=>makeThreeDayReading());
 $('generateReport').addEventListener('click',makeReport);
 $('downloadPdf').addEventListener('click',downloadPdfFile);
 $('vargaSelector').addEventListener('change',()=>{if(chartData)renderVargaTable(chartData,$('vargaSelector').value);});
