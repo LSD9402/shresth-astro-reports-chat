@@ -51,6 +51,36 @@ test('unknown birth time withholds lagna, houses and yogas',()=>{
   assert.deepEqual(chart.yogas,[]);
   assert.ok(chart.timeWarnings.length>0);
 });
+test('expanded chart payload exposes the full 20-chart varga set and supporting Jyotish systems',()=>{
+  const chart=chartFor(fixtures[1]);
+  assert.equal(Object.keys(chart.vargas).length,20);
+  for(const key of ['d1','d2','d3','d4','d5','d6','d7','d8','d9','d10','d11','d12','d16','d20','d24','d27','d30','d40','d45','d60']){
+    assert.ok(chart.vargas[key], 'missing '+key);
+    assert.equal(Object.keys(chart.vargas[key].planets).length,9);
+  }
+  assert.equal(chart.houses.length,12);
+  assert.ok(chart.houses.every(h=>h.lord && h.sign));
+  assert.ok(chart.vargas.d9.planets.Sun.sign);
+  assert.ok(chart.grahaDrishti);
+  assert.ok(chart.ashtakavarga);
+  assert.ok(chart.dasha.periods[0].subPeriods.length>0);
+  assert.ok(JSON.stringify(chart).length<60000,'chart payload exceeds the API context budget');
+});
+
+test('unknown birth time withholds time-dependent varga lagnas and strength systems',()=>{
+  const f=fixtures[1];
+  const chart=computeVedicChart({
+    name:'Unknown varga time',birthDate:'2000-01-01',birthTime:null,timeAccuracy:'unknown',
+    latitude:f.lat,longitude:f.lon,utcOffsetMinutes:0,utcInstant:'2000-01-01T12:00:00.000Z'
+  },{asOf:new Date('2026-12-24T00:00:00.000Z')});
+  assert.equal(chart.vargas.d9.ascendant,null);
+  assert.equal(chart.vargas.d10.ascendant,null);
+  assert.equal(chart.grahaDrishti,null);
+  assert.equal(chart.ashtakavarga,null);
+  assert.equal(chart.chalit,null);
+  assert.equal(chart.arudhaPadas,null);
+});
+
 test('D1, D9 and Vimshottari outputs are internally populated',()=>{
   const chart=chartFor(fixtures[0]);
   assert.equal(chart.positions.length,9);
