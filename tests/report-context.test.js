@@ -40,6 +40,9 @@ test('report context passes divisional, house and timing evidence to the report 
   assert.equal(payload.reportType, 'Comprehensive Vedic Jyotisha birth-chart analysis');
   assert.equal(payload.birthChart.houses[0].lord, 'Mars');
   assert.equal(payload.birthChart.birthPanchanga.tithi.name, 'Shukla Pratipada');
+  assert.equal(payload.interpretationEvidence.houseLordship[0].signLord,'Mars');
+  assert.ok(payload.interpretationEvidence.grahaEvidence.find(item=>item.planet==='Sun'));
+  assert.match(payload.interpretationEvidence.interpretationBoundary,/not a prediction/i);
   assert.ok(payload.divisionalCharts.d9);
   assert.equal(payload.vimshottari.system, 'Vimshottari');
   assert.equal(payload.requiredReportStructure.length, REQUIRED_REPORT_HEADINGS.length);
