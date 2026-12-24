@@ -22,17 +22,19 @@ module.exports = function (req, res) {
     const latitude = Number(body.latitude);
     const longitude = Number(body.longitude);
     const utcOffsetMinutes = Number(body.utcOffsetMinutes);
+    const timeZone = typeof body.timeZone === 'string' ? body.timeZone.trim() : '';
 
     if (
       !year || !month || !day ||
       (!timeUnknown && (!Number.isFinite(hour) || !Number.isFinite(minute))) ||
-      ![latitude, longitude, utcOffsetMinutes].every(Number.isFinite)
+      ![latitude, longitude].every(Number.isFinite) ||
+      (!timeZone && !Number.isFinite(utcOffsetMinutes))
     ) {
       return res.status(400).json({
         ok: false,
         error: timeUnknown
-          ? 'Birth date, coordinates and UTC offset are required when birth time is unknown.'
-          : 'Birth date, time, coordinates and UTC offset are required.'
+          ? 'Birth date and coordinates are required. Supply an IANA time zone or UTC offset.'
+          : 'Birth date, time and coordinates are required. Supply an IANA time zone or UTC offset.'
       });
     }
 
@@ -49,17 +51,17 @@ module.exports = function (req, res) {
     if (
       latitude < -90 || latitude > 90 ||
       longitude < -180 || longitude > 180 ||
-      utcOffsetMinutes < -840 || utcOffsetMinutes > 840
+      (!timeZone && (utcOffsetMinutes < -840 || utcOffsetMinutes > 840))
     ) {
       return res.status(400).json({ ok: false, error: 'Coordinates or UTC offset are out of range.' });
     }
 
     let resolvedTime;
-    if (typeof body.timeZone === 'string' && body.timeZone.trim()) {
+    if (timeZone) {
       try {
         resolvedTime = resolveLocalDateTime({
           year, month, day, hour, minute,
-          timeZone: body.timeZone.trim()
+          timeZone
         });
       } catch (timeZoneError) {
         return res.status(400).json({ ok: false, error: timeZoneError.message });
