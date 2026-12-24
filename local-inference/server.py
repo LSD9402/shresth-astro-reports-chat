@@ -1,6 +1,6 @@
-"""Local OpenAI-compatible server for Shresth Astro's Qwen 3.8-27B AirLLM runtime.
+"""Colab-hosted OpenAI-compatible server for Shresth Astro's Qwen 3.8-27B AirLLM runtime.
 
-Bind only to 127.0.0.1. Publish it through a named Cloudflare Tunnel protected by
+This process runs inside Google Colab and binds only to 127.0.0.1. Publish it only through the named Cloudflare Tunnel protected by
 an Access Service Auth policy. Do not expose this process directly to the Internet.
 """
 from __future__ import annotations
