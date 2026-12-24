@@ -15,8 +15,8 @@ module.exports = async function (req, res) {
       configured: false,
       ready: false,
       code: 'AI_NOT_CONFIGURED',
-      message: 'Connect the local NVIDIA GPU model server using QWEN_API_BASE_URL and either QWEN_API_KEY or a Cloudflare Access service token. Vercel-hosted APIs require an HTTPS endpoint.',
-      engine: 'Local Qwen 3.8 27B',
+      message: 'Connect the Google Colab Qwen model server using QWEN_API_BASE_URL and either QWEN_API_KEY or a Cloudflare Access service token. Vercel-hosted APIs require an HTTPS endpoint.',
+      engine: 'Qwen 3.8 27B on Google Colab',
       provider: ai.provider,
       endpointValid: ai.endpointValid,
       authenticationConfigured: ai.hasAuthentication,
@@ -37,7 +37,7 @@ module.exports = async function (req, res) {
         configured: true,
         ready: false,
         code: 'QWEN_MODEL_NOT_FOUND',
-        engine: 'Qwen 3.8 27B on local NVIDIA GPU',
+        engine: 'Qwen 3.8 27B on Google Colab GPU',
         provider: ai.provider,
         chatModel,
         reportModel,
@@ -52,14 +52,14 @@ module.exports = async function (req, res) {
       ok: true,
       configured: true,
       ready: true,
-      engine: 'Qwen 3.8 27B on local NVIDIA GPU',
+      engine: 'Qwen 3.8 27B on Google Colab GPU',
       provider: ai.provider,
       chatModel,
       reportModel,
       modelsAvailable: models.length,
       ontology,
       promptNormalization: 'Optional best-effort prompt normalisation is enabled for chat.',
-      message: 'The local GPU endpoint and configured model aliases are reachable. A real chat and report request are still required to verify generation.'
+      message: 'The Colab GPU endpoint and configured model aliases are reachable. A real chat and report request are still required to verify generation.'
     });
   } catch (error) {
     return res.status(error?.code === 'QWEN_TIMEOUT' ? 504 : 502).json({
@@ -67,7 +67,7 @@ module.exports = async function (req, res) {
       configured: true,
       ready: false,
       code: error?.code || 'QWEN_STATUS_ERROR',
-      message: error?.message || 'Could not reach the local NVIDIA GPU model server.',
+      message: error?.message || 'Could not reach the Google Colab Qwen model server.',
       ontology
     });
   }
