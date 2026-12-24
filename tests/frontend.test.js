@@ -53,7 +53,7 @@ function mockChart() {
   };
 }
 
-test('frontend chart, report fallback, chart Q&A and disabled payment safeguards work without AI', async () => {
+test('frontend calculates charts but never substitutes scripted output when Qwen is unavailable', async () => {
   const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   const script=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
   const ids=[...html.matchAll(/id="([^"]+)"/g)].map(match=>match[1]);
@@ -86,13 +86,15 @@ test('frontend chart, report fallback, chart Q&A and disabled payment safeguards
   assert.match(elements.dashaTimeline.innerHTML,/Rahu/);
 
   await elements.generateReport.listeners.click();
-  assert.match(elements.narrative.textContent,/SHRESTH ASTRO/);
-  assert.match(elements.reportMode.textContent,/Built-in chart summary/);
+  assert.equal(elements.narrative.classList.contains('hidden'),true);
+  assert.match(elements.reportStatus.textContent,/REPORT NOT GENERATED/);
+  assert.match(elements.reportMode.textContent,/Not generated/);
 
   elements.question.value='Tell me about my Moon Nakshatra';
   await elements.chatForm.listeners.submit({preventDefault(){}});
   assert.equal(chatCalls,1);
-  assert.match(elements.chatAnswer.textContent,/Dhanishta/);
+  assert.match(elements.chatAnswer.textContent,/AI ANSWER NOT GENERATED/);
+  assert.doesNotMatch(elements.chatAnswer.textContent,/Dhanishta/);
 
   assert.equal(html.includes('id="generateQr"'),false);
   assert.equal(html.includes('id="planId"'),false);
