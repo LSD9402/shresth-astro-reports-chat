@@ -13,7 +13,7 @@ module.exports=async function(req,res){
   try{
    const found=await db.query('SELECT id FROM astro_users WHERE email=$1 AND email_verified=true LIMIT 1',[email]);
    if(found.rowCount){
-    const token=await issueEmailToken(found.rows[0].id,'reset'),link=String(process.env.APP_BASE_URL).replace(/\\/+$/,'')+'/reset-password.html?token='+encodeURIComponent(token);
+    const token=await issueEmailToken(found.rows[0].id,'reset'),link=String(process.env.APP_BASE_URL).replace(/\/+$/,'')+'/reset-password.html?token='+encodeURIComponent(token);
     await mailer.sendEmail({to:email,subject:'Reset your Shresth Astro password',text:'Reset your password: '+link+' . This link expires in 30 minutes.',html:'<p>Reset your Shresth Astro password.</p><p><a href="'+link+'">Reset password</a></p><p>This link expires in 30 minutes.</p>'});
    }
    return res.status(200).json({ok:true,message:'If the verified account exists, a reset link has been sent.'});
