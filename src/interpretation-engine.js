@@ -92,11 +92,10 @@ function buildInterpretationEvidence(chart) {
     nakshatraLord: item.nakshatraLord || null,
     navamsaSign: item.navamsaSign || null,
     vargaPlacements: Object.values(chart.vargas || {})
-      .filter(varga => varga.key !== 'd1' && varga.planets?.[item.planet])
+      .filter(varga => ['d9', 'd10'].includes(varga.key) && varga.planets?.[item.planet])
       .map(varga => ({
         chart: varga.key,
         name: varga.name,
-        traditionalDomain: varga.traditionalDomain,
         sign: varga.planets[item.planet].sign,
         house: varga.planets[item.planet].house
       }))
@@ -106,14 +105,7 @@ function buildInterpretationEvidence(chart) {
     interpretationBoundary: 'Traditional symbolic reference labels only. Not a prediction, score, probability or substitute for practitioner judgement.',
     houseClassificationMethod: 'Whole-sign D1 houses; Kendra 1/4/7/10, Trikona 1/5/9, Upachaya 3/6/10/11 and Dusthana 6/8/12.',
     houseLordship: houseRows,
-    grahaEvidence: grahaRows,
-    aspectEvidence: chart.grahaDrishti || null,
-    dashaTimeline: chart.dasha || null,
-    birthPanchanga: chart.birthPanchanga || null,
-    uncertainty: {
-      timeWarnings: chart.timeWarnings || [],
-      limitations: chart.limitations || []
-    }
+    grahaEvidence: grahaRows
   };
 }
 
