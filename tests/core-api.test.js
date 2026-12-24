@@ -116,3 +116,13 @@ test('IANA timezone rejects nonexistent and ambiguous DST wall times',async()=>{
   assert.equal(ambiguous.statusCode,400);
   assert.match(ambiguous.body.error,/occurs twice/i);
 });
+
+test('IANA timezone is sufficient without a redundant fixed UTC offset',async()=>{
+  const result=await invoke(calculate,'POST',{
+    name:'Timezone-only fixture',birthDate:'2024-07-15',birthTime:'12:00',timeAccuracy:'exact',
+    place:'New York',latitude:40.7128,longitude:-74.006,timeZone:'America/New_York'
+  });
+  assert.equal(result.statusCode,200);
+  assert.equal(result.body.chart.profile.utcInstant,'2024-07-15T16:00:00.000Z');
+  assert.equal(result.body.chart.profile.utcOffsetMinutes,-240);
+});
