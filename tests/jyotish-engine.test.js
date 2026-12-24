@@ -69,6 +69,7 @@ test('unknown birth time withholds lagna, houses and yogas',()=>{
   assert.equal(chart.ascendant,null);
   assert.ok(chart.positions.every(p=>p.house===null));
   assert.deepEqual(chart.yogas,[]);
+  assert.equal(chart.yogaAssessment.status,'withheld_unknown_birth_time');
   assert.ok(chart.timeWarnings.length>0);
 });
 test('exact birth time includes sunrise-anchored birth Panchanga observables',()=>{
