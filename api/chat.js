@@ -108,7 +108,7 @@ module.exports = async function (req, res) {
       code: error?.code || 'AI_ERROR',
       error: error?.message && ['AI_NOT_CONFIGURED', 'QWEN_TIMEOUT'].includes(error.code)
         ? error.message
-        : 'The Qwen inference service could not complete this answer. Check the GPU host, model server and network access.'
+        : 'The Qwen inference service could not complete this answer. Check the Google Colab runtime, model server and Cloudflare Tunnel.'
     });
   }
 };
