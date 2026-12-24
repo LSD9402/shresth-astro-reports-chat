@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const calculate=require('../api/calculate');
 const chat=require('../api/chat');
 const report=require('../api/report');
+const reportStatus=require('../api/report-status');
 const llmStatus=require('../api/llm-status');
 
 const TEST_BIRTH={name:'API fixture',birthDate:'2000-01-01',birthTime:'12:00',timeAccuracy:'exact',place:'New Delhi',latitude:28.6139,longitude:77.209,utcOffsetMinutes:0};
@@ -223,5 +224,72 @@ test('GET /api/llm-status does not mark a reachable endpoint ready when model al
       if(value===undefined) delete process.env[key]; else process.env[key]=value;
     }
     global.fetch=previous.fetch;
+  }
+});
+
+
+test('POST /api/report queues a Colab job bound to the server-calculated chart fingerprint', async () => {
+  const previous = {};
+  for (const key of ['QWEN_API_BASE_URL','QWEN_API_KEY','QWEN_REPORT_MODEL','VERCEL']) previous[key] = process.env[key];
+  const originalFetch = global.fetch;
+  let sent = null;
+  try {
+    delete process.env.VERCEL;
+    process.env.QWEN_API_BASE_URL = 'http://127.0.0.1:8000/v1';
+    process.env.QWEN_API_KEY = 'test-bearer';
+    process.env.QWEN_REPORT_MODEL = 'qwen-report';
+    global.fetch = async (url, options = {}) => {
+      sent = { url: String(url), body: JSON.parse(options.body || '{}') };
+      return { ok: true, status: 202, json: async () => ({ id: 'c'.repeat(48), status: 'queued' }) };
+    };
+    const result = await invoke(report, 'POST', {
+      birth: TEST_BIRTH,
+      chart: { marker: 'UNTRUSTED_BROWSER_CHART' }
+    });
+    assert.equal(result.statusCode, 202);
+    assert.equal(result.body.ok, true);
+    assert.equal(result.body.status, 'queued');
+    assert.equal(result.body.jobId, 'c'.repeat(48));
+    assert.equal(sent.url, 'http://127.0.0.1:8000/v1/jobs');
+    assert.match(sent.body.messages.map(m => m.content).join(' '), /AUTHORITATIVE CHART DATA/);
+    assert.doesNotMatch(sent.body.messages.map(m => m.content).join(' '), /UNTRUSTED_BROWSER_CHART/);
+    assert.match(sent.body.metadata.chartHash, /^[a-f0-9]{64}$/);
+  } finally {
+    global.fetch = originalFetch;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test('POST /api/report-status rejects missing job IDs before contacting Colab', async () => {
+  const result = await invoke(reportStatus, 'POST', { birth: TEST_BIRTH });
+  assert.equal(result.statusCode, 400);
+  assert.equal(result.body.code, 'INVALID_JOB_ID');
+});
+
+test('POST /api/report-status rejects a job bound to a different chart', async () => {
+  const previous = {};
+  for (const key of ['QWEN_API_BASE_URL','QWEN_API_KEY','VERCEL']) previous[key] = process.env[key];
+  const originalFetch = global.fetch;
+  try {
+    delete process.env.VERCEL;
+    process.env.QWEN_API_BASE_URL = 'http://127.0.0.1:8000/v1';
+    process.env.QWEN_API_KEY = 'test-bearer';
+    global.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 'd'.repeat(48), status: 'running', metadata: { chartHash: '0'.repeat(64) } })
+    });
+    const result = await invoke(reportStatus, 'POST', { birth: TEST_BIRTH, jobId: 'd'.repeat(48) });
+    assert.equal(result.statusCode, 403);
+    assert.equal(result.body.code, 'REPORT_JOB_CHART_MISMATCH');
+  } finally {
+    global.fetch = originalFetch;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });

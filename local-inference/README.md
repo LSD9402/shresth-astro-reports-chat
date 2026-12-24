@@ -25,7 +25,11 @@ The notebook uses that path by default. Colab's /content storage is ephemeral ac
 
 - GET /health: runtime diagnostics after the model has loaded.
 - GET /v1/models: requires bearer authentication and returns shresth-qwen38-27b-q4km.
-- POST /v1/chat/completions: requires bearer authentication, runs one serialized inference request, and returns an OpenAI-compatible completion.
+- POST /v1/chat/completions: requires bearer authentication, runs one serialized short chat request, and returns an OpenAI-compatible completion.
+- POST /v1/jobs: requires bearer authentication, queues a long report generation and returns HTTP 202 plus a random job ID.
+- GET /v1/jobs/{job_id}: requires bearer authentication and returns queued/running/completed/failed status. Completed jobs include the result and the chart fingerprint metadata; jobs expire after two hours or when Colab restarts.
+
+Report generation uses an in-memory queue so the website does not hold one long HTTP request open across Cloudflare's default 125-second proxy read timeout. Vercel creates a job, and the browser polls a short Vercel status route. The job queue is process-local, not durable: if Colab restarts, outstanding jobs are lost and the user must start again.
 
 The server binds to 127.0.0.1:8000 inside Colab. Only Cloudflare Tunnel should publish it. Do not expose the port directly or use a public unauthenticated endpoint.
 

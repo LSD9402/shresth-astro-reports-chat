@@ -39,7 +39,7 @@ The notebook performs the startup sequence in one run:
 2. Clones the working application branch and installs AirLLM 4.0.1, Transformers 5.8+, FastAPI and Uvicorn without explicitly reinstalling PyTorch.
 3. Uses Qwen/Qwen3.8-27B, 4-bit compression and the prior AirLLM shard path /content/airllm_qwen38_27b_4bit_shards by default. The path can be edited to reuse an existing folder or a mounted Google Drive folder.
 4. Starts local-inference/server.py and the named Cloudflare Tunnel in the same startup cell.
-5. Waits for the model health endpoint, verifies Cloudflare Access plus bearer authentication, and performs a real chat completion through the public HTTPS endpoint.
+5. Waits for the model health endpoint, verifies Cloudflare Access plus bearer authentication, performs a real chat completion, and creates/polls a queued inference job through the public HTTPS endpoint.
 6. Checks the Vercel Preview /api/llm-status endpoint after the Vercel variables are saved and redeployed.
 
 The notebook asks for the Cloudflare tunnel token and Access service-token values using hidden input. If no existing QWEN_API_KEY is supplied, it generates a strong bearer key once and displays it so it can be saved in Vercel Preview. Use the same key on subsequent Colab starts.
@@ -56,7 +56,7 @@ Set these in the Vercel project's Preview environment. Use the same values for P
 | QWEN_CF_ACCESS_CLIENT_ID | Cloudflare Access Service Token Client ID |
 | QWEN_CF_ACCESS_CLIENT_SECRET | Cloudflare Access Service Token Client Secret |
 
-After saving the values, redeploy the Preview/staging deployment so its serverless functions receive the new environment.
+After saving the values, redeploy the Preview/staging deployment so its serverless functions receive the new environment. The Vercel bridge requires both the bearer API key and both Cloudflare Access Service Token values; the Colab inference server rejects requests without the bearer key.
 
 ## Model/runtime settings
 
@@ -88,6 +88,12 @@ The system is connected only when all of these checks pass:
 1. Colab reports a CUDA GPU and /health returns modelReady: true.
 2. Public /v1/models works through Cloudflare Access and bearer authentication.
 3. A real public /v1/chat/completions returns non-empty model output.
-4. Vercel Preview /api/llm-status returns HTTP 200 with ready: true.
+4. A public /v1/jobs request returns HTTP 202, and short status polls retrieve a completed result.
+5. Vercel Preview /api/llm-status returns HTTP 200 with ready: true.
 
 An HTTP 200 from Vercel's health route alone does not prove that Qwen inference is connected.
+
+
+## Long report request handling
+
+Cloudflare's default proxy read timeout is 125 seconds. A large report may take longer on a Colab GPU. The application therefore creates a short-lived job with `POST /v1/jobs`, then polls `GET /v1/jobs/{id}`. The Vercel API also exposes short report creation and report-status requests; the browser polls without keeping a single long request open. Jobs are stored only in Colab process memory and are lost when the runtime restarts. The Vercel API binds each job to a SHA-256 fingerprint of the server-calculated chart before returning its report.

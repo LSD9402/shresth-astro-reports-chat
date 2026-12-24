@@ -6,6 +6,7 @@
 - Working branch: `core-engine-integration`; keep the integration PR open until the user approves the reviewed result.
 - Vercel is used for Preview/staging only. Do not promote to Production or activate payments without explicit approval.
 - The CI workflow passes 42 Node tests, JavaScript syntax checks, Python compilation of the inference server, JSON validation of the Colab notebook, and Python compilation of every code cell in the notebook.
+- Report generation uses a Colab in-memory asynchronous job queue and short status polls to avoid Cloudflare's default 125-second proxy read timeout. Jobs are not durable across a Colab runtime restart.
 - The Colab GPU endpoint is not yet configured in Vercel. The Vercel project currently has no QWEN environment variables. Therefore, live AI chat and report generation are unavailable until the user completes the secure Colab/Cloudflare/Vercel connection.
 - No customer database is configured.
 
@@ -30,6 +31,7 @@
 
 ## Product systems not yet complete
 
+- Long report generation is queued through `POST /api/report` and short-poll `POST /api/report-status`; every job is bound to the server-calculated chart fingerprint.
 - Server-generated PDF export is implemented at `POST /api/report-pdf`. It recalculates the chart server-side and rejects reports that fail the existing completeness/evidence checks. Live staging export and visual PDF QA remain pending.
 - Persistent customer accounts, saved birth profiles, chart history, report history and customer database are not implemented.
 - Server-side plan entitlements and usage ledger are not implemented.

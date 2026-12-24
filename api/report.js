@@ -1,7 +1,8 @@
 'use strict';
 
-const { complete, config } = require('./_ai-engine');
+const { createReportJob } = require('./_ai-engine');
 const { searchOntology } = require('./_unity-ontology');
+const { createHash } = require('node:crypto');
 const { calculateChartFromBirthInput, ChartInputError } = require('../src/chart-service');
 const {
   REQUIRED_REPORT_HEADINGS,
@@ -84,50 +85,34 @@ module.exports = async function (req, res) {
           '\nTarget 1,800–2,600 words. Chart-specific paragraphs must cite the supplied sign, house, degree, lord, aspect or period that supports the interpretation. Use the houseLordship index to trace each house lord into its actual placement, and compare supporting and conflicting graha evidence rather than writing isolated planet definitions.'
       }
     ];
-    const result = await complete(req, {
-      kind: 'report',
+    const chartHash = createHash('sha256').update(payloadJson).digest('hex');
+    const job = await createReportJob({
       messages,
       maxTokens: 6500,
       temperature: 1.0,
       topP: 0.95,
       topK: 20,
-      timeoutMs: 240000
+      metadata: { chartHash }
     });
-    const quality = validateGeneratedReport(result.answer, chart);
-    if (!quality.valid) {
-      console.warn('Qwen report rejected by completeness gate:', JSON.stringify({
-        wordCount: quality.wordCount,
-        missingHeadings: quality.missingHeadings,
-        shortSections: quality.shortSections,
-        evidenceCount: quality.evidenceCount
-      }));
-      return res.status(502).json({
-        ok: false,
-        code: 'INCOMPLETE_REPORT',
-        error: 'Qwen returned an incomplete report. No partial or canned report was displayed. Retry after checking the local model context and output-token settings.',
-        quality
-      });
-    }
-    return res.status(200).json({
+    return res.status(202).json({
       ok: true,
-      report: result.answer,
+      status: job.status || 'queued',
+      jobId: job.id,
       engine: 'Google Colab GPU',
-      model: result.model,
-      usage: result.usage,
-      quality,
-      ontologyContextUsed: Boolean(ontologyContext)
+      model: job.model || undefined,
+      message: 'The report is queued in the Google Colab GPU runtime. Poll /api/report-status with this job ID and the same birth details.'
     });
   } catch (error) {
     console.error('AI report failure', error?.code || 'AI_ERROR');
-    const status = error?.code === 'AI_NOT_CONFIGURED' ? 503 : error?.code === 'QWEN_TIMEOUT' ? 504 : 502;
+    const status = error?.code === 'AI_NOT_CONFIGURED' ? 503 : error?.status === 429 ? 429 : 502;
     return res.status(status).json({
       ok: false,
       code: error?.code || 'AI_ERROR',
       error: error?.message && ['AI_NOT_CONFIGURED', 'QWEN_TIMEOUT'].includes(error.code)
         ? error.message
-        : 'The local Qwen inference service could not generate the report. Check the Google Colab runtime, model server and Cloudflare Tunnel.'
+        : 'The Colab report job could not be queued. Check that the Google Colab runtime, model server and Cloudflare Tunnel are ready.'
     });
   }
 };
 
-module.exports.config = { maxDuration: 300 };
+module.exports.config = { maxDuration: 30 };

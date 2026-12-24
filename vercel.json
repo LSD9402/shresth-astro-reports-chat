@@ -7,9 +7,12 @@
       "maxDuration": 60
     },
     "api/report.js": {
-      "maxDuration": 300
+      "maxDuration": 30
     },
     "api/report-pdf.js": {
+      "maxDuration": 30
+    },
+    "api/report-status.js": {
       "maxDuration": 30
     }
   },

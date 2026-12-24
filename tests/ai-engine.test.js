@@ -39,11 +39,11 @@ test('Google Colab GPU endpoint accepts loopback development URL and configured 
   });
 });
 
-test('loopback development endpoint can be used without a bearer key', () => {
+test('loopback development endpoint still requires the bearer key enforced by the Colab server', () => {
   withEnv({ QWEN_API_BASE_URL: 'http://127.0.0.1:11434/v1' }, () => {
     const { config } = require('../api/_ai-engine');
-    assert.equal(config().configured, true);
     assert.equal(config().localLoopback, true);
+    assert.equal(config().configured, false);
   });
 });
 
@@ -51,6 +51,7 @@ test('local endpoint can authenticate with Cloudflare Access service token witho
   withEnv({
     VERCEL: '1',
     QWEN_API_BASE_URL: 'https://qwen.example.test/v1',
+    QWEN_API_KEY: 'bearer-key',
     QWEN_CF_ACCESS_CLIENT_ID: 'client-id',
     QWEN_CF_ACCESS_CLIENT_SECRET: 'client-secret',
     QWEN_MODEL: 'qwen-prod'
@@ -60,7 +61,7 @@ test('local endpoint can authenticate with Cloudflare Access service token witho
     const headers = authHeaders();
     assert.equal(headers['CF-Access-Client-Id'], 'client-id');
     assert.equal(headers['CF-Access-Client-Secret'], 'client-secret');
-    assert.equal(headers.authorization, undefined);
+    assert.equal(headers.authorization, 'Bearer bearer-key');
   });
 });
 
@@ -95,4 +96,80 @@ test('chat and report can use different local model aliases', () => {
     assert.equal(modelFor('chat'), 'qwen-chat');
     assert.equal(modelFor('report'), 'qwen-report');
   });
+});
+
+
+test('Vercel requires both the Colab bearer key and Cloudflare Access service-token pair', () => {
+  withEnv({
+    VERCEL: '1',
+    QWEN_API_BASE_URL: 'https://qwen.example.test/v1',
+    QWEN_API_KEY: 'bearer-key'
+  }, () => {
+    const { config } = require('../api/_ai-engine');
+    assert.equal(config().configured, false);
+  });
+});
+
+test('report job client creates and polls authenticated short requests', async () => {
+  const previous = {};
+  for (const key of ENV_KEYS) previous[key] = process.env[key];
+  const originalFetch = global.fetch;
+  const calls = [];
+  try {
+    for (const key of ENV_KEYS) delete process.env[key];
+    Object.assign(process.env, {
+      QWEN_API_BASE_URL: 'http://127.0.0.1:8000/v1',
+      QWEN_API_KEY: 'bearer-key',
+      QWEN_REPORT_MODEL: 'qwen-report'
+    });
+    global.fetch = async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (String(url).endsWith('/jobs') && options.method === 'POST') {
+        return { ok: true, status: 202, json: async () => ({ id: 'a'.repeat(48), status: 'queued' }) };
+      }
+      if (String(url).endsWith('/jobs/' + 'a'.repeat(48))) {
+        return { ok: true, status: 200, json: async () => ({ id: 'a'.repeat(48), status: 'running', metadata: { chartHash: 'b'.repeat(64) } }) };
+      }
+      throw new Error('Unexpected job request URL: ' + url);
+    };
+    const { createReportJob, getReportJob } = require('../api/_ai-engine');
+    const created = await createReportJob({
+      messages: [{ role: 'user', content: 'Write this report.' }],
+      metadata: { chartHash: 'b'.repeat(64) }
+    });
+    assert.equal(created.status, 'queued');
+    assert.equal(calls[0].url, 'http://127.0.0.1:8000/v1/jobs');
+    assert.equal(calls[0].options.headers.authorization, 'Bearer bearer-key');
+    const status = await getReportJob(created.id);
+    assert.equal(status.status, 'running');
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].options.method, 'GET');
+  } finally {
+    global.fetch = originalFetch;
+    for (const key of ENV_KEYS) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
+test('report job client rejects malformed job IDs before network access', async () => {
+  const previous = {};
+  for (const key of ENV_KEYS) previous[key] = process.env[key];
+  const originalFetch = global.fetch;
+  let calls = 0;
+  try {
+    for (const key of ENV_KEYS) delete process.env[key];
+    Object.assign(process.env, { QWEN_API_BASE_URL: 'http://127.0.0.1:8000/v1', QWEN_API_KEY: 'bearer-key' });
+    global.fetch = async () => { calls += 1; throw new Error('must not call network'); };
+    const { getReportJob } = require('../api/_ai-engine');
+    await assert.rejects(() => getReportJob('../invalid'), { code: 'QWEN_INVALID_JOB_ID' });
+    assert.equal(calls, 0);
+  } finally {
+    global.fetch = originalFetch;
+    for (const key of ENV_KEYS) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
 });

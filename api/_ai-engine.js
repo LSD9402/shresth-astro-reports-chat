@@ -25,7 +25,9 @@ function config() {
     localLoopback = false;
   }
 
-  const hasAuthentication = Boolean(key || (accessId && accessSecret) || localLoopback);
+  const hasBearerKey = Boolean(key);
+  const hasCloudflareAccess = Boolean(accessId && accessSecret);
+  const hasAuthentication = hasBearerKey && (!process.env.VERCEL || hasCloudflareAccess);
   return {
     base,
     key,
@@ -36,6 +38,7 @@ function config() {
     endpointValid,
     localLoopback,
     hasAuthentication,
+    hasCloudflareAccess,
     configured: Boolean(base && endpointValid && hasAuthentication)
   };
 }
@@ -80,7 +83,7 @@ async function requestJson(url, options, timeoutMs) {
 
 function notConfiguredError() {
   const e = new Error(
-    'The Google Colab Qwen endpoint is not configured. Set QWEN_API_BASE_URL to the Colab-hosted OpenAI-compatible /v1 endpoint. For remote Vercel calls, use HTTPS and configure QWEN_API_KEY or both Cloudflare Access service-token values. Localhost development can run without a key.'
+    'The Google Colab Qwen endpoint is not configured. Set QWEN_API_BASE_URL and QWEN_API_KEY. Vercel must also send both QWEN_CF_ACCESS_CLIENT_ID and QWEN_CF_ACCESS_CLIENT_SECRET for the Cloudflare Access Service Auth policy.'
   );
   e.code = 'AI_NOT_CONFIGURED';
   return e;
@@ -113,6 +116,42 @@ async function complete(req, { kind = 'chat', messages, maxTokens = 1200, temper
   return { answer: answer.trim(), model: data?.model || modelFor(kind), usage: data?.usage || null };
 }
 
+
+
+async function createReportJob({ messages, maxTokens = 6500, temperature = 1.0, topP = 0.95, topK = 20, metadata } = {}) {
+  const c = config();
+  if (!c.configured) throw notConfiguredError();
+  const url = c.base.endsWith('/v1') ? c.base + '/jobs' : c.base + '/v1/jobs';
+  return requestJson(url, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({
+      model: c.reportModel,
+      messages,
+      max_tokens: maxTokens,
+      temperature,
+      top_p: topP,
+      top_k: topK,
+      stream: false,
+      metadata
+    })
+  }, 15000);
+}
+
+async function getReportJob(jobId) {
+  const c = config();
+  if (!c.configured) throw notConfiguredError();
+  if (typeof jobId !== 'string' || !/^[a-f0-9]{48}$/.test(jobId)) {
+    const e = new Error('The report job ID is invalid.');
+    e.code = 'QWEN_INVALID_JOB_ID';
+    throw e;
+  }
+  const url = c.base.endsWith('/v1')
+    ? c.base + '/jobs/' + jobId
+    : c.base + '/v1/jobs/' + jobId;
+  return requestJson(url, { method: 'GET', headers: authHeaders() }, 12000);
+}
+
 async function listModels() {
   const c = config();
   if (!c.configured) throw notConfiguredError();
@@ -120,4 +159,4 @@ async function listModels() {
   return requestJson(url, { method: 'GET', headers: authHeaders() }, 12000);
 }
 
-module.exports = { DEFAULT_MODEL, config, modelFor, authHeaders, complete, listModels };
+module.exports = { DEFAULT_MODEL, config, modelFor, authHeaders, complete, createReportJob, getReportJob, listModels };

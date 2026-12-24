@@ -12,7 +12,7 @@ import time
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
 MODEL_ID = os.getenv("QWEN_MODEL_ID", "shresth-qwen38-27b-q4km").strip()
@@ -66,11 +66,142 @@ async def lifespan(app: FastAPI):
         'compression': COMPRESSION,
     }
     app.state.inference_lock = threading.Lock()
+    app.state.jobs = {}
+    app.state.jobs_lock = threading.Lock()
     yield
     del app.state.model
     del app.state.tokenizer
 
-app = FastAPI(title="Shresth Astro Local Qwen", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Shresth Astro Colab Qwen", version="1.1.0", lifespan=lifespan)
+
+JOB_TTL_SECONDS = 7200
+MAX_JOB_RECORDS = 100
+MAX_ACTIVE_JOBS = 3
+
+
+def prune_jobs(store, now=None):
+    current = now or time.time()
+    expired = [
+        job_id for job_id, job in store.items()
+        if job.get("status") in {"completed", "failed"} and current - job.get("updatedAt", current) > JOB_TTL_SECONDS
+    ]
+    for job_id in expired:
+        store.pop(job_id, None)
+    if len(store) >= MAX_JOB_RECORDS:
+        terminal = sorted(
+            ((job.get("updatedAt", 0), job_id) for job_id, job in store.items()
+             if job.get("status") in {"completed", "failed"})
+        )
+        while len(store) >= MAX_JOB_RECORDS and terminal:
+            _, job_id = terminal.pop(0)
+            store.pop(job_id, None)
+
+
+def validate_job_body(body):
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="A JSON object is required.")
+    if body.get("stream"):
+        raise HTTPException(status_code=400, detail="Streaming is not enabled; send stream=false.")
+    if body.get("model") not in {MODEL_ID, None, ""}:
+        raise HTTPException(status_code=404, detail="Unknown model ID. Use GET /v1/models.")
+    messages = normalize_messages(body.get("messages"))
+    try:
+        max_tokens = int(body.get("max_tokens", 1024))
+        temperature = float(body.get("temperature", 0.2))
+        top_p = float(body.get("top_p", 0.95))
+        top_k = int(body.get("top_k", 20))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid generation parameters.")
+    if not 0 <= temperature <= 2 or not 0 < top_p <= 1 or not 1 <= top_k <= 100:
+        raise HTTPException(status_code=400, detail="temperature must be 0–2, top_p must be 0–1 and top_k must be 1–100.")
+    if max_tokens < 1:
+        raise HTTPException(status_code=400, detail="max_tokens must be positive.")
+
+    metadata = body.get("metadata")
+    if metadata is not None:
+        if not isinstance(metadata, dict):
+            raise HTTPException(status_code=400, detail="metadata must be an object.")
+        chart_hash = metadata.get("chartHash")
+        if not isinstance(chart_hash, str) or len(chart_hash) != 64 or any(c not in "0123456789abcdef" for c in chart_hash.lower()):
+            raise HTTPException(status_code=400, detail="metadata.chartHash must be a SHA-256 hex digest.")
+        metadata = {"chartHash": chart_hash.lower()}
+    return messages, min(max_tokens, MAX_OUTPUT_TOKENS), temperature, top_p, top_k, metadata
+
+
+async def execute_queued_job(app, job_id, messages, max_tokens, temperature, top_p, top_k):
+    now = time.time()
+    with app.state.jobs_lock:
+        job = app.state.jobs.get(job_id)
+        if not job:
+            return
+        job["status"] = "running"
+        job["updatedAt"] = now
+
+    try:
+        answer, prompt_tokens, completion_tokens = await run_in_threadpool(
+            generate_completion,
+            app.state.model,
+            app.state.tokenizer,
+            app.state.torch,
+            app.state.inference_lock,
+            messages,
+            max_tokens,
+            temperature,
+            top_p,
+            top_k,
+        )
+        result = {
+            "answer": answer,
+            "model": MODEL_ID,
+            "usage": {
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "total_tokens": prompt_tokens + completion_tokens,
+            },
+        }
+        with app.state.jobs_lock:
+            job = app.state.jobs.get(job_id)
+            if job:
+                job["status"] = "completed"
+                job["result"] = result
+                job["updatedAt"] = time.time()
+    except HTTPException as error:
+        with app.state.jobs_lock:
+            job = app.state.jobs.get(job_id)
+            if job:
+                job["status"] = "failed"
+                job["error"] = {
+                    "code": "INFERENCE_HTTP_" + str(error.status_code),
+                    "message": str(error.detail)[:500],
+                }
+                job["updatedAt"] = time.time()
+    except Exception:
+        with app.state.jobs_lock:
+            job = app.state.jobs.get(job_id)
+            if job:
+                job["status"] = "failed"
+                job["error"] = {
+                    "code": "INFERENCE_FAILED",
+                    "message": "Qwen inference failed inside the Colab runtime. Check the Colab server log.",
+                }
+                job["updatedAt"] = time.time()
+
+
+def serialize_job(job):
+    value = {
+        "id": job["id"],
+        "object": "job",
+        "status": job["status"],
+        "metadata": job.get("metadata"),
+        "createdAt": job["createdAt"],
+        "updatedAt": job["updatedAt"],
+    }
+    if job["status"] == "completed":
+        value["result"] = job.get("result")
+    elif job["status"] == "failed":
+        value["error"] = job.get("error")
+    return value
+
 
 def require_auth(request: Request):
     supplied = request.headers.get("authorization", "")
@@ -153,6 +284,56 @@ async def models(request: Request):
         "object": "list",
         "data": [{"id": MODEL_ID, "object": "model", "created": int(time.time()), "owned_by": "local-nvidia"}],
     }
+
+
+@app.post("/v1/jobs", status_code=202)
+async def create_job(request: Request, background_tasks: BackgroundTasks):
+    require_auth(request)
+    body = await request.json()
+    messages, max_tokens, temperature, top_p, top_k, metadata = validate_job_body(body)
+    now = time.time()
+    with request.app.state.jobs_lock:
+        prune_jobs(request.app.state.jobs, now)
+        active = sum(
+            1 for job in request.app.state.jobs.values()
+            if job.get("status") in {"queued", "running"}
+        )
+        if active >= MAX_ACTIVE_JOBS or len(request.app.state.jobs) >= MAX_JOB_RECORDS:
+            raise HTTPException(status_code=429, detail="The Colab inference queue is full. Retry after a running job finishes.")
+        job_id = secrets.token_hex(24)
+        request.app.state.jobs[job_id] = {
+            "id": job_id,
+            "status": "queued",
+            "metadata": metadata,
+            "createdAt": now,
+            "updatedAt": now,
+        }
+
+    background_tasks.add_task(
+        execute_queued_job,
+        request.app,
+        job_id,
+        messages,
+        max_tokens,
+        temperature,
+        top_p,
+        top_k,
+    )
+    return serialize_job(request.app.state.jobs[job_id])
+
+
+@app.get("/v1/jobs/{job_id}")
+async def get_job(job_id: str, request: Request):
+    require_auth(request)
+    if len(job_id) != 48 or any(c not in "0123456789abcdef" for c in job_id):
+        raise HTTPException(status_code=400, detail="Invalid job ID.")
+    with request.app.state.jobs_lock:
+        prune_jobs(request.app.state.jobs)
+        job = request.app.state.jobs.get(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found. The Colab runtime may have restarted or the job may have expired.")
+        return serialize_job(job)
+
 
 @app.post("/v1/chat/completions")
 async def chat_completions(request: Request):
