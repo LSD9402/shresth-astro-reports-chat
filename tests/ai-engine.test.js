@@ -3,8 +3,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 
 const ENV_KEYS=[
-  'AI_GATEWAY_API_KEY','AI_GATEWAY_MODEL','QWEN_API_BASE_URL','QWEN_API_KEY',
-  'QWEN_MODEL','QWEN_CHAT_MODEL','QWEN_REPORT_MODEL'
+  'QWEN_API_BASE_URL','QWEN_API_KEY','QWEN_MODEL','QWEN_CHAT_MODEL',
+  'QWEN_REPORT_MODEL','QWEN_CF_ACCESS_CLIENT_ID','QWEN_CF_ACCESS_CLIENT_SECRET','VERCEL'
 ];
 function withEnv(values,fn){
   const previous={};
@@ -21,40 +21,69 @@ function withEnv(values,fn){
   }
 }
 
-test('Vercel AI Gateway defaults to the aligned Qwen model and compatible URL',()=>{
-  withEnv({AI_GATEWAY_API_KEY:'gateway-test-key'},()=>{
-    const {config,modelFor}=require('../api/_ai-engine');
-    const c=config();
-    assert.equal(c.configured,true);
-    assert.equal(c.base,'https://ai-gateway.vercel.sh/v1');
-    assert.equal(c.provider,'Vercel AI Gateway');
-    assert.equal(modelFor('chat'),'alibaba/qwen3.8-27b');
-    assert.equal(modelFor('report'),'alibaba/qwen3.8-27b');
-  });
-});
-
-test('self-hosted endpoint settings override gateway routing and keep separate model aliases',()=>{
+test('local NVIDIA GPU endpoint accepts local development URL and uses configured model ID',()=>{
   withEnv({
-    AI_GATEWAY_API_KEY:'gateway-test-key',
-    QWEN_API_BASE_URL:'https://gpu.example.test/v1',
-    QWEN_API_KEY:'self-hosted-test-key',
-    QWEN_MODEL:'astro-qwen',
-    QWEN_CHAT_MODEL:'astro-chat',
-    QWEN_REPORT_MODEL:'astro-report'
+    QWEN_API_BASE_URL:'http://127.0.0.1:8000/v1',
+    QWEN_API_KEY:'local-test-key',
+    QWEN_MODEL:'qwen-local:27b'
   },()=>{
     const {config,modelFor}=require('../api/_ai-engine');
     const c=config();
     assert.equal(c.configured,true);
-    assert.equal(c.base,'https://gpu.example.test/v1');
-    assert.equal(c.provider,'OpenAI-compatible Qwen endpoint');
-    assert.equal(modelFor('chat'),'astro-chat');
-    assert.equal(modelFor('report'),'astro-report');
+    assert.equal(c.provider,'Local NVIDIA GPU (OpenAI-compatible API)');
+    assert.equal(c.base,'http://127.0.0.1:8000/v1');
+    assert.equal(modelFor('chat'),'qwen-local:27b');
+    assert.equal(modelFor('report'),'qwen-local:27b');
   });
 });
 
-test('endpoint without a credential is not marked configured',()=>{
-  withEnv({QWEN_API_BASE_URL:'https://gpu.example.test/v1'},()=>{
+test('local endpoint can authenticate with Cloudflare Access service token without a second bearer key',()=>{
+  withEnv({
+    VERCEL:'1',
+    QWEN_API_BASE_URL:'https://qwen.example.test/v1',
+    QWEN_CF_ACCESS_CLIENT_ID:'client-id',
+    QWEN_CF_ACCESS_CLIENT_SECRET:'client-secret',
+    QWEN_MODEL:'qwen-prod'
+  },()=>{
+    const {config,authHeaders}=require('../api/_ai-engine');
+    const c=config();
+    assert.equal(c.configured,true);
+    const headers=authHeaders();
+    assert.equal(headers['CF-Access-Client-Id'],'client-id');
+    assert.equal(headers['CF-Access-Client-Secret'],'client-secret');
+    assert.equal(headers.authorization,undefined);
+  });
+});
+
+test('Vercel rejects an HTTP/private local URL and requires HTTPS for the GPU host',()=>{
+  withEnv({
+    VERCEL:'1',
+    QWEN_API_BASE_URL:'http://127.0.0.1:8000/v1',
+    QWEN_API_KEY:'local-test-key'
+  },()=>{
+    const {config}=require('../api/_ai-engine');
+    assert.equal(config().endpointValid,false);
+    assert.equal(config().configured,false);
+  });
+});
+
+test('endpoint without authentication is not marked configured',()=>{
+  withEnv({QWEN_API_BASE_URL:'https://qwen.example.test/v1'},()=>{
     const {config}=require('../api/_ai-engine');
     assert.equal(config().configured,false);
+  });
+});
+
+test('chat and report can use different local model aliases',()=>{
+  withEnv({
+    QWEN_API_BASE_URL:'https://qwen.example.test/v1',
+    QWEN_API_KEY:'local-test-key',
+    QWEN_MODEL:'qwen-default',
+    QWEN_CHAT_MODEL:'qwen-chat',
+    QWEN_REPORT_MODEL:'qwen-report'
+  },()=>{
+    const {modelFor}=require('../api/_ai-engine');
+    assert.equal(modelFor('chat'),'qwen-chat');
+    assert.equal(modelFor('report'),'qwen-report');
   });
 });
