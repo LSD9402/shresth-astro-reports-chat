@@ -12,16 +12,20 @@ function config() {
   const reportModel = String(process.env.QWEN_REPORT_MODEL || model).trim();
 
   let endpointValid = false;
+  let localLoopback = false;
   try {
     const parsed = new URL(base);
     endpointValid = parsed.protocol === 'https:' ||
       (!process.env.VERCEL && parsed.protocol === 'http:');
-
+    localLoopback = !process.env.VERCEL &&
+      parsed.protocol === 'http:' &&
+      ['localhost', '127.0.0.1'].includes(parsed.hostname);
   } catch (_) {
     endpointValid = false;
+    localLoopback = false;
   }
 
-  const localLoopback = !process.env.VERCEL && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(base);\n  const hasAuthentication = Boolean(key || (accessId && accessSecret) || localLoopback);
+  const hasAuthentication = Boolean(key || (accessId && accessSecret) || localLoopback);
   return {
     base,
     key,
@@ -29,7 +33,8 @@ function config() {
     chatModel,
     reportModel,
     provider: 'Local NVIDIA GPU (OpenAI-compatible API)',
-    endpointValid,\n    localLoopback,
+    endpointValid,
+    localLoopback,
     hasAuthentication,
     configured: Boolean(base && endpointValid && hasAuthentication)
   };
@@ -37,7 +42,8 @@ function config() {
 
 function modelFor(kind) {
   const c = config();
-  return kind === 'report' ? c.reportModel : kind === 'normalizer' ? c.chatModel : c.chatModel;
+  if (kind === 'report') return c.reportModel;
+  return c.chatModel;
 }
 
 function authHeaders() {
