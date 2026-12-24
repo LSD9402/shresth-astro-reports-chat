@@ -52,7 +52,7 @@ test('report quality gate rejects short reports and missing analytical sections'
 
 test('report quality gate rejects long generic content without chart evidence', () => {
   const body = 'Chart-specific analysis with general traditional symbolism, context and interpretation. '.repeat(140);
-  const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\\n\\n' + body).join('\\n\\n');
+  const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\n\n' + body).join('\n\n');
   const quality = validateGeneratedReport(markdown, validChart());
   assert.equal(quality.valid, false);
   assert.equal(quality.evidenceCount, 0);
@@ -62,7 +62,7 @@ test('report quality gate accepts a complete report with chart-grounded placemen
   const chart = validChart();
   const evidence = chart.positions.map(item => item.planet + ' is placed in ' + item.sign + '.').join(' ');
   const body = evidence + ' Detailed analysis of this placement, house, lordship and traditional symbolism. '.repeat(140);
-  const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\\n\\n' + body).join('\\n\\n');
+  const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\n\n' + body).join('\n\n');
   const quality = validateGeneratedReport(markdown, chart);
   assert.equal(quality.valid, true);
   assert.ok(quality.wordCount >= MIN_REPORT_WORDS);
