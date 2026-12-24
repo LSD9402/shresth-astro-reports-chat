@@ -51,6 +51,16 @@ test('unknown birth time withholds lagna, houses and yogas',()=>{
   assert.deepEqual(chart.yogas,[]);
   assert.ok(chart.timeWarnings.length>0);
 });
+test('exact birth time includes sunrise-anchored birth Panchanga observables',()=>{
+  const chart=chartFor(fixtures[1]);
+  assert.ok(chart.birthPanchanga);
+  assert.ok(chart.birthPanchanga.tithi?.name);
+  assert.ok(chart.birthPanchanga.nakshatra?.name);
+  assert.ok(chart.birthPanchanga.yoga?.name);
+  assert.ok(chart.birthPanchanga.vara?.name);
+  assert.equal(chart.birthPanchanga.provisional,false);
+});
+
 test('expanded chart payload exposes the full 20-chart varga set and supporting Jyotish systems',()=>{
   const chart=chartFor(fixtures[1]);
   assert.equal(Object.keys(chart.vargas).length,20);
