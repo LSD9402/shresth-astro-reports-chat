@@ -220,7 +220,7 @@ $('birthForm').addEventListener('submit',async(event)=>{
   const button=$('calculate');button.disabled=true;button.innerHTML='Calculating chart…';
   setStatus($('formStatus'),'Calculating planetary positions and timing periods…');
   const payload={
-    name:$('name').value.trim(),birthDate:$('birthDate').value,birthTime:$('birthTime').value,
+    name:$('name').value.trim(),birthDate:$('birthDate').value,birthTime:$('accuracy').value==='unknown'?null:$('birthTime').value,
     place:$('place').value.trim(),latitude:Number($('latitude').value),longitude:Number($('longitude').value),
     utcOffsetMinutes:Number($('offset').value),timeAccuracy:$('accuracy').value
   };
@@ -233,22 +233,14 @@ $('birthForm').addEventListener('submit',async(event)=>{
   }catch(error){setStatus($('formStatus'),error.message,'is-error');}
   finally{button.disabled=false;button.innerHTML='Calculate my chart <span>→</span>';}
 });
-$('sampleProfile').addEventListener('click',loadSample);\n$('accuracy').addEventListener('change',()=>{ $('birthTime').required=$('accuracy').value!=='unknown'; $('birthTime').disabled=$('accuracy').value==='unknown'; });\n
+$('sampleProfile').addEventListener('click',loadSample);
+$('accuracy').addEventListener('change',()=>{ $('birthTime').required=$('accuracy').value!=='unknown'; $('birthTime').disabled=$('accuracy').value==='unknown'; });\n
 $('generateReport').addEventListener('click',makeReport);
 $('chatForm').addEventListener('submit',sendChat);
 $('checkAI').addEventListener('click',checkAI);
 $('printReport').addEventListener('click',()=>window.print());
 $('downloadChart').addEventListener('click',downloadChart);
-$('generateQr').addEventListener('click',async()=>{
-  const button=$('generateQr'),result=$('paymentResult');
-  button.disabled=true;button.textContent='Generating QR…';result.textContent='Creating payment QR…';
-  try{
-    const data=await postJson('/api/payment/qr',{planId:$('planId').value});
-    result.innerHTML='<div class="qr-response"><strong>'+safe(data.plan)+' · ₹'+safe(data.amount)+'</strong><img class="qr-image" alt="UPI payment QR for '+safe(data.plan)+'" src="'+safe(data.qrImage)+'"><span>Reference: '+safe(data.orderId)+'</span><small>'+safe(data.warning||'QR is a payment preview only. Verify receipt manually.')+'</small></div>';
-  }catch(error){result.textContent='QR could not be generated. '+error.message;}
-  finally{button.disabled=false;button.innerHTML='Generate UPI QR <span>→</span>';}
-});
-document.querySelectorAll('.plan-select').forEach(button=>button.addEventListener('click',()=>selectPlan(button.dataset.plan)));
+
 document.querySelectorAll('[data-question]').forEach(button=>button.addEventListener('click',()=>{
   if(!chartData){$('chatAnswer').textContent='Calculate a chart first, then select this question again.';return;}
   $('question').value=button.dataset.question;$('question').focus();
