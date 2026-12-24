@@ -53,7 +53,8 @@ function buildReportPayload(chart) {
       birthPanchanga: chart.birthPanchanga || null,
       grahas: chart.positions,
       grahaDrishti: chart.grahaDrishti || null,
-      yogasAndDoshas: Array.isArray(chart.yogas) ? chart.yogas : []
+      yogasAndDoshas: Array.isArray(chart.yogas) ? chart.yogas : [],
+      yogaAssessment: chart.yogaAssessment || { status: 'unavailable', message: 'Assessment status was not supplied.' }
     },
     divisionalCharts: chart.vargas || {},
     strengthAndSupportingSystems: {
@@ -183,17 +184,24 @@ function validateGeneratedReport(markdown, chart = null) {
 
   const yogaSection = (sectionTexts['Yoga and Dosha Assessment'] || '').toLowerCase();
   const yogas = Array.isArray(chart?.yogas) ? chart.yogas : [];
+  const yogaStatus = chart?.yogaAssessment?.status || 'unavailable';
   const missingYogas = yogas.filter(item => item?.name && !yogaSection.includes(String(item.name).toLowerCase()));
   const explicitNoMatches = /no (?:rule-library )?(?:yoga|dosha|rule-based)|none (?:were|was) returned|no matches (?:were|was) returned|not returned by the calculation/i.test(yogaSection);
-  if (missingYogas.length || (!yogas.length && !explicitNoMatches)) {
+  const explicitUnavailable = /withheld|unavailable|could not be completed|not evaluated|not assessed/i.test(yogaSection);
+  const yogaStatusExplained = yogaStatus === 'evaluated'
+    ? (yogas.length ? missingYogas.length === 0 : explicitNoMatches)
+    : explicitUnavailable;
+  if (missingYogas.length || !yogaStatusExplained) {
     sectionEvidence['Yoga and Dosha Assessment'] = {
       valid: false,
+      status: yogaStatus,
       missingYogas: missingYogas.map(item => item.name),
-      explicitNoMatches
+      explicitNoMatches,
+      explicitUnavailable
     };
-    missingSectionEvidence.push('Yoga and Dosha Assessment: explain each supplied indicator or explicitly state that no matches were returned');
+    missingSectionEvidence.push('Yoga and Dosha Assessment: explain each supplied indicator or accurately state whether the assessment was withheld or unavailable');
   } else {
-    sectionEvidence['Yoga and Dosha Assessment'] = { valid: true, indicatorsCovered: yogas.length };
+    sectionEvidence['Yoga and Dosha Assessment'] = { valid: true, status: yogaStatus, indicatorsCovered: yogas.length };
   }
 
   const evidencedPlacements = placements.filter(item => {
