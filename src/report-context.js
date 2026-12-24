@@ -3,6 +3,7 @@
 const REQUIRED_REPORT_HEADINGS = [
   'Executive Summary',
   'Calculation Basis and Chart Overview',
+  'Birth Panchanga and Calendar Observables',
   'Lagna, Houses and House Lords',
   'Graha-by-Graha Analysis',
   'Divisional Chart Analysis',
@@ -46,6 +47,7 @@ function buildReportPayload(chart) {
       ascendant: chart.ascendant || null,
       moon: chart.moon,
       houses: Array.isArray(chart.houses) ? chart.houses : [],
+      birthPanchanga: chart.birthPanchanga || null,
       grahas: chart.positions,
       grahaDrishti: chart.grahaDrishti || null,
       yogasAndDoshas: Array.isArray(chart.yogas) ? chart.yogas : []
