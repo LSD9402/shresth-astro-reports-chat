@@ -75,14 +75,41 @@ test('report quality gate rejects long generic content without chart evidence', 
   assert.equal(quality.evidenceCount, 0);
 });
 
-test('report quality gate accepts a complete report with chart-grounded placements', () => {
+test('report quality gate accepts a complete report with section-specific chart evidence', () => {
   const chart = validChart();
   const evidence = chart.positions.map(item => item.planet + ' is placed in ' + item.sign + '.').join(' ');
-  const body = evidence + ' Detailed analysis of this placement, house, lordship and traditional symbolism. '.repeat(140);
-  const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\n\n' + body).join('\n\n');
+  const markdown = REQUIRED_REPORT_HEADINGS.map((heading, index) => {
+    const sectionFacts = [
+      evidence,
+      'The calculation basis uses Lahiri sidereal positions and whole-sign houses.',
+      'Birth Panchanga records Shukla Pratipada and Ashwini as supplied observables.',
+      'The Lagna and house lord analysis traces Mars to the supplied placement.',
+      evidence,
+      'D9 Navamsha places Sun in Simha; the divisional chart is read within its traditional scope.',
+      'No rule-library yoga or dosha matches were returned for this test chart.',
+      'The supplied Vimshottari timeline is discussed without inventing period dates.',
+      evidence,
+      'Uncertainty and limitations are stated; symbolic interpretation is not a guaranteed prediction.'
+    ][index];
+    const uniqueTerms = Array.from({length:180}, (_, term) => 'section' + index + 'concept' + term).join(' ');
+    return '## ' + heading + '\n\n' + sectionFacts + ' ' + uniqueTerms + '.';
+  }).join('\n\n');
   const quality = validateGeneratedReport(markdown, chart);
-  assert.equal(quality.valid, true);
+  assert.equal(quality.valid, true, JSON.stringify(quality));
   assert.ok(quality.wordCount >= MIN_REPORT_WORDS);
   assert.ok(quality.evidenceCount >= 6);
   assert.deepEqual(quality.missingHeadings, []);
+});
+
+test('report quality gate rejects reports that omit chart-specific evidence by section', () => {
+  const chart = validChart();
+  const evidence = chart.positions.map(item => item.planet + ' is placed in ' + item.sign + '.').join(' ');
+  const sections = REQUIRED_REPORT_HEADINGS.map((heading, index) => {
+    const facts = index === 4 ? 'The planets are described in general terms without naming all supplied Grahas.' : evidence;
+    return '## ' + heading + '\n\n' + facts + ' ' +
+      Array.from({length:180}, (_, term) => 'section' + index + 'concept' + term).join(' ') + '.';
+  });
+  const quality = validateGeneratedReport(sections.join('\n\n'), chart);
+  assert.equal(quality.valid, false);
+  assert.ok(quality.missingSectionEvidence.some(item => item.includes('Graha-by-Graha Analysis')));
 });
