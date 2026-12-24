@@ -1,43 +1,64 @@
-# Production readiness — beta release
+# Production readiness — staging beta
 
-## Preview deployment configuration
-- GitHub repository: `LSD9402/shresth-astro-reports-chat`
-- Working branch: `core-engine-integration`
-- Vercel project: preview/staging only. Do not promote to production.
-- Static site and Node API functions are deployed separately by Vercel. Latest CI validates 42 unit/integration tests, syntax-checks the local AirLLM server and compiles its Python entry point; end-to-end browser smoke test passed exact-time and unknown-time chart flows. No customer database is configured.
+## Current deployment boundary
 
-## AI architecture — local NVIDIA GPU
-- The model is intended to run on the owner's local NVIDIA GPU; do not configure a paid model gateway.
-- A loopback-only OpenAI-compatible AirLLM 4.0.1 adapter for Qwen 3.8-27B is now included under `local-inference/`; its Python syntax is checked in CI. It is not yet live-tested against the owner's PC/GPU.
-- The Vercel API bridge uses `QWEN_API_BASE_URL`, `QWEN_MODEL`, optional `QWEN_API_KEY`, and optional Cloudflare Access service-token variables.
-- When Vercel calls the PC, expose only the inference API through a named Cloudflare Tunnel protected by an Access Service Auth policy. No public GPU port or Quick Tunnel.
-- Keep the PC, model server and tunnel online while remote AI features are expected to work.
-- Validate `GET /v1/models`, a direct local completion, `GET /api/llm-status`, a real chart-grounded chat and a full report.
-- No Vercel AI Gateway or per-token inference provider is part of this design. Hardware, electricity, connectivity and availability remain operational considerations.
+- GitHub repository: `LSD9402/shresth-astro-reports-chat`.
+- Working branch: `core-engine-integration`; keep the integration PR open until the user approves the reviewed result.
+- Vercel is used for Preview/staging only. Do not promote to Production or activate payments without explicit approval.
+- The CI workflow passes 42 Node tests, JavaScript syntax checks, Python compilation of the inference server, JSON validation of the Colab notebook, and Python compilation of every code cell in the notebook.
+- The Colab GPU endpoint is not yet configured in Vercel. The Vercel project currently has no QWEN environment variables. Therefore, live AI chat and report generation are unavailable until the user completes the secure Colab/Cloudflare/Vercel connection.
+- No customer database is configured.
 
-## Explicitly disabled
-- Payments: `POST /api/payment/qr` returns `503 PAYMENTS_DISABLED`. No QR, collection or entitlement fulfilment.
-- AI chat/report: fail closed and unavailable until the local NVIDIA endpoint is connected and live generation tests pass. The report API requires ten analytical sections, a 1,500-word minimum, and evidence of at least six supplied Graha/sign placements; short or generic outputs are rejected.
-- Report/chat calculate chart facts on the server from original birth details. Browser-supplied chart JSON is not authoritative.
-- Deterministic interpretation evidence is generated for house lordship, graha significations, sign attributes, varga placements, and computed aspects. It is labelled as traditional reference material, not a prediction or score.
-- Persistent accounts, chart/report storage, email, recovery and deletion workflows are not implemented.
-- Search indexing is disabled with `X-Robots-Tag: noindex, nofollow`.
+## AI architecture — Google Colab GPU
+
+- Qwen 3.8-27B runs in a Google Colab GPU runtime. It does not run on a Windows PC and is not hosted by Vercel.
+- `colab/Shresth_Qwen_Colab_Runtime.ipynb` checks CUDA, installs AirLLM 4.0.1 and API dependencies, starts the loopback-only inference server, starts the named Cloudflare Tunnel, waits for model readiness, and tests a real completion through the public HTTPS endpoint.
+- The Vercel API bridge uses `QWEN_API_BASE_URL`, `QWEN_MODEL`, `QWEN_API_KEY`, and Cloudflare Access Service Token variables.
+- Keep the inference server bound to `127.0.0.1:8000`. Publish it only through the named Cloudflare Tunnel protected by a Cloudflare Access Service Auth policy. Do not expose port 8000 directly or use an unauthenticated Quick Tunnel.
+- Colab runtimes can disconnect or expire. When a runtime stops, both Qwen and the tunnel stop. Restart the notebook to reconnect. This design does not claim automatic recovery after Colab terminates a runtime.
+- Do not add a paid inference provider or Vercel AI Gateway. The selected inference provider is the user's Colab GPU.
+- A successful Vercel health response does not prove model readiness. Verify `GET /api/llm-status`, a real chart-grounded chat, and a complete report.
+
+## Chart and report integrity
+
+- Report and chat endpoints recalculate chart data on the server from the original birth input. Browser-supplied chart JSON is not authoritative.
+- Qwen interprets the computed evidence. It must not invent or alter planetary longitudes, degrees, signs, houses, divisional placements, Nakshatra or Dasha dates.
+- The report completeness gate requires all ten analytical sections, at least 1,500 words overall, at least 50 words under each required section, and chart-grounded evidence. Incomplete responses are rejected; they are not replaced with canned text.
+- Yoga/Doṣa results are rule-library indicators. They are not a complete classical adjudication and must be qualified until rule definitions, exclusions and cancellations receive independent review.
+- Regression coverage contains 33 D1 Swiss Ephemeris/Moshier fixtures. It checks ayanamsa, Ascendant and nine Graha longitudes within recorded tolerances. This is useful regression coverage, not a universal accuracy guarantee.
+- Independent varga-boundary validation and qualified Jyotish practitioner review remain required.
+
+## Product systems not yet complete
+
+- Professional PDF generation and downloadable report storage are not yet implemented as a tested end-to-end pipeline.
+- Persistent customer accounts, saved birth profiles, chart history, report history and customer database are not implemented.
+- Server-side plan entitlements and usage ledger are not implemented.
+- STAIR retrieval is not yet integrated. The current Unity Ontology module is a generic optional MCP client; a working Databricks Genie/Unity Ontology endpoint has not been configured or validated.
+- The original UI report/chat flows require a real Colab runtime and live browser-to-API test before they can be accepted as complete.
+
+## Payments — disabled
+
+- `POST /api/payment/qr` returns `503 PAYMENTS_DISABLED`. No QR code is generated, no money is collected and no entitlement is created.
+- Preserve the existing plan policy: Essentials ₹149, Complete Vedic ₹499, Premium + Chat ₹999.
+- The referenced `upipay` SDK is not activated. Merchant onboarding, signed PSP webhook verification, order storage, amount matching, idempotency, refunds, reconciliation and server-side entitlement fulfilment must be implemented and tested first.
+- Do not put payment secrets or customer financial identifiers in source code, logs, screenshots or this repository.
 
 ## Required before public production launch
-- [ ] Connect the Vercel project to GitHub and verify the preview build.
-- [ ] Confirm the exact local NVIDIA GPU, VRAM, quantisation, serving runtime and context limits; start `local-inference/server.py` and pass its live `/v1/models` and completion smoke tests.
-- [ ] Configure a named Cloudflare Tunnel and Access Service Auth policy; verify unauthenticated requests are rejected.
-- [ ] Configure encrypted Vercel Preview environment variables and test real Qwen chat/report generation, latency, offline handling and timeouts.
-- [x] Establish 33 Swiss Ephemeris/Moshier reference fixtures for D1 ayanamsa, Ascendant and nine Graha longitudes across 1925–2050, multiple continents and high latitudes.
-- [ ] Extend reference coverage to at least 50 charts and add independent D2–D60 varga-boundary, Panchanga and retrograde-station validation.
-- [ ] Independently validate every supported Varga boundary, Panchanga observables, Ascendant, historical timezone/DST, ayanamsa, mean node and Vimshottari against a second reference implementation.
-- [ ] Have a qualified Jyotish practitioner review house-lord synthesis, all Yoga/Doṣa definitions, exceptions, cancellations and interpretive rules.
-- [ ] Implement authentication, persistent storage, consent, data minimisation, retention/deletion controls and support contact.
-- [ ] Implement the previously defined plan entitlements in server-side authorization and an auditable usage ledger. Do not change plan access rules during the model-hosting change.
-- [ ] Review and publish privacy notice, terms, consumer disclosures and applicable Indian data-protection obligations.
-- [ ] Complete merchant onboarding, database-backed orders, signed PSP webhooks, amount matching, idempotency, refunds and entitlement fulfilment.
-- [ ] Add API rate limits, request validation, bot/abuse protection, GPU queue/concurrency limits, monitoring, alerting and load tests.
-- [ ] Security review, dependency audit, accessibility and mobile/browser QA.
-- [ ] Obtain explicit approval before production promotion, payment activation or customer onboarding.
 
-This beta may be used for technical review only. Do not advertise calculation accuracy or collect customer payments.
+- [x] Connect the GitHub repository to the staging workflow and verify the CI run.
+- [x] Add the Google Colab runtime notebook and validate its JSON and code-cell syntax in CI.
+- [ ] Run the Colab notebook in an actual GPU session and record the assigned GPU, available VRAM, peak memory, model-load result, latency and tokens/second.
+- [ ] Configure a named Cloudflare Tunnel and Access Service Auth policy; verify that requests without both access credentials and the inference bearer token are rejected.
+- [ ] Configure encrypted Vercel Preview environment variables and redeploy staging.
+- [ ] Confirm `GET /api/llm-status` returns `ready: true`, then run a real chart-grounded chat and a complete report.
+- [ ] Add independent D2–D60 varga-boundary, Panchanga and retrograde-station reference tests.
+- [ ] Have a qualified Jyotish practitioner review the house-lord synthesis, Yoga/Doṣa definitions, conditions, exclusions and cancellations.
+- [ ] Implement authentication, persistent storage, consent, data minimisation, retention/deletion controls and support contact.
+- [ ] Implement server-side access control for the unchanged plans and an auditable usage ledger.
+- [ ] Implement a reliable PDF pipeline and verify readable, downloadable reports on mobile and desktop.
+- [ ] Implement and test merchant onboarding, signed payment webhooks, order records, refunds, idempotency and entitlement fulfilment.
+- [ ] Add API rate limits, abuse protection, GPU queue/concurrency limits, monitoring, alerting and load tests.
+- [ ] Complete security review, dependency audit, accessibility and mobile/browser QA.
+- [ ] Obtain explicit user approval before Production promotion, payment activation or customer onboarding.
+
+This staging beta is for technical review only. Do not advertise calculation accuracy or collect customer payments.
