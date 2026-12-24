@@ -20,8 +20,9 @@ const BIRTH={
 test('personal reading answers career, money, relationship and learning topics from calculated chart evidence',()=>{
   const chart=calculateChartFromBirthInput(BIRTH,{asOf:new Date('2026-12-25T12:00:00.000Z')});
   const reading=buildPersonalReading(chart);
-  assert.equal(reading.sections.length,6);
+  assert.equal(reading.sections.length,7);
   assert.equal(reading.sections.find(item=>item.id==='career').title,'Career, work and education');
+  assert.ok(reading.sections.find(item=>item.id==='wellbeing').answer.includes('not a health assessment'));
   for(const id of ['identity','career','money','relationships','growth','timing']){
     const section=reading.sections.find(item=>item.id===id);
     assert.ok(section.answer.length>120,id+' should contain chart-specific interpretation');
