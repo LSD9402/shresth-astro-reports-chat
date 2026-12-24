@@ -40,6 +40,26 @@ test('matches committed Swiss Ephemeris Lahiri/mean-node reference fixtures',()=
     assert.ok(chart.dasha.periods.length>=8);
   }
 });
+const expandedReference = require('./fixtures/swisseph-expanded.json');
+
+test('matches 30 additional independent Swiss Ephemeris Moshier reference charts',()=>{
+  assert.equal(expandedReference.fixtures.length,30);
+  for(const fixture of expandedReference.fixtures){
+    const chart=chartFor(fixture);
+    assert.ok(Math.abs(chart.calculation.ayanamsaDegrees-fixture.ayanamsa)<expandedReference.tolerancesDegrees.ayanamsa,
+      'ayanamsa mismatch for '+fixture.date);
+    const asc=chart.ascendant.signIndex*30+chart.ascendant.degreeInSign;
+    assert.ok(distance(asc,fixture.ascendant)<expandedReference.tolerancesDegrees.ascendant,
+      'Ascendant mismatch for '+fixture.date+' at '+fixture.lat+','+fixture.lon);
+    for(const [planet,expected] of Object.entries(fixture.planets)){
+      const actual=chart.positions.find(item=>item.planet===planet);
+      assert.ok(actual,'missing '+planet+' for '+fixture.date);
+      assert.ok(distance(actual.siderealLongitude,expected)<expandedReference.tolerancesDegrees.planetaryLongitude,
+        planet+' mismatch for '+fixture.date+': '+actual.siderealLongitude+' vs '+expected);
+    }
+  }
+});
+
 test('unknown birth time withholds lagna, houses and yogas',()=>{
   const f=fixtures[1];
   const chart=computeVedicChart({
