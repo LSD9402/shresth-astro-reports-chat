@@ -6,17 +6,18 @@ const { inspectOntology } = require('./_unity-ontology');
 module.exports = async function (req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'GET required' });
 
-  const qwen = config();
+  const ai = config();
   const ontology = await inspectOntology();
 
-  if (!qwen.base) {
+  if (!ai.configured) {
     return res.status(503).json({
       ok: false,
       configured: false,
       ready: false,
       code: 'AI_NOT_CONFIGURED',
-      message: 'Set QWEN_API_BASE_URL to the secured OpenAI-compatible GPU endpoint.',
-      engine: 'Qwen 3.8 27B GGUF',
+      message: 'Add AI_GATEWAY_API_KEY as an encrypted Vercel project environment variable, or configure QWEN_API_BASE_URL and QWEN_API_KEY for a self-hosted GPU endpoint.',
+      engine: 'Qwen 3.8 27B',
+      provider: ai.provider,
       ontology
     });
   }
@@ -28,13 +29,14 @@ module.exports = async function (req, res) {
       ok: true,
       configured: true,
       ready: true,
-      engine: 'Self-hosted Qwen via OpenAI-compatible API',
+      engine: 'Qwen 3.8 27B via ' + ai.provider,
+      provider: ai.provider,
       chatModel: modelFor('chat'),
       reportModel: modelFor('report'),
       modelsAvailable: models.length,
       ontology,
       promptNormalization: 'ASD-STE100-inspired two-stage translation is enabled for each new chat prompt.',
-      message: 'The GPU endpoint is reachable. Run a chat and report request to verify full generation.'
+      message: 'The model endpoint is reachable. A real chat and report request are still required to verify generation.'
     });
   } catch (error) {
     return res.status(error?.code === 'QWEN_TIMEOUT' ? 504 : 502).json({
@@ -43,6 +45,7 @@ module.exports = async function (req, res) {
       ready: false,
       code: error?.code || 'QWEN_STATUS_ERROR',
       message: error?.message || 'Could not reach the configured Qwen model server.',
+      provider: ai.provider,
       ontology
     });
   }
