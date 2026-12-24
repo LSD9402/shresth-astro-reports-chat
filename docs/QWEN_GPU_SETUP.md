@@ -21,10 +21,10 @@ Suitable serving layers include vLLM, llama.cpp server, Ollama's OpenAI-compatib
 Set the local Node app environment:
 ```dotenv
 QWEN_API_BASE_URL=http://127.0.0.1:8000/v1
-QWEN_API_KEY=<long-random-key-configured-on-the-local-inference-proxy>
+QWEN_API_KEY=<optional-local-bearer-key-if-your-server-requires-one>
 QWEN_MODEL=<exact-model-id-from-local-server>
 ```
-Use the same machine for `npm run dev` and the model service. Do not expose the inference port to the public Internet.
+Use the same machine for `npm run dev` and the model service. A loopback endpoint can omit the Bearer key because it is not reachable off-device. Do not bind the model server to a public interface or expose its port to the Internet.
 
 ### B. Vercel frontend/API, local GPU model
 
