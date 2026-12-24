@@ -71,7 +71,7 @@ async function completion(model, messages, maxTokens, timeoutMs = 180000) {
 
 async function main() {
   if (!base) throw new Error('QWEN_API_BASE_URL is required.');
-  if (!token && !(accessId && accessSecret) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\\d+)?(\/|$)/i.test(base)) {
+  if (!token && !(accessId && accessSecret) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(base)) {
     throw new Error('For a non-loopback endpoint, set QWEN_API_KEY or both Cloudflare Access service-token variables.');
   }
 
