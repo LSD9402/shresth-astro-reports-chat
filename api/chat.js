@@ -84,7 +84,9 @@ module.exports = async function (req, res) {
       kind: 'chat',
       messages,
       maxTokens: 1200,
-      temperature: 0.2,
+      temperature: 1.0,
+      topP: 0.95,
+      topK: 20,
       timeoutMs: 36000
     });
 
