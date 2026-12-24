@@ -94,4 +94,4 @@ module.exports = async function apiRouter(req, res) {
   }
 };
 
-module.exports.config = { api: { bodyParser: false }, maxDuration: 60 };
+module.exports.config = { api: { bodyParser: false }, maxDuration: 300 };
