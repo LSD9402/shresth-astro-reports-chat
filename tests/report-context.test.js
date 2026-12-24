@@ -59,8 +59,8 @@ test('report quality gate rejects empty or token sections even when total length
   const chart=validChart();
   const longBody='Detailed chart interpretation supported by the supplied placements, houses, lords and timing evidence. '.repeat(160);
   const markdown=REQUIRED_REPORT_HEADINGS.map((heading,index)=>
-    '## '+heading+'\\n\\n'+(index===4?'Brief.':longBody)
-  ).join('\\n\\n');
+    '## '+heading+'\n\n'+(index===4?'Brief.':longBody)
+  ).join('\n\n');
   const quality=validateGeneratedReport(markdown,chart);
   assert.equal(quality.wordCount>=MIN_REPORT_WORDS,true);
   assert.equal(quality.valid,false);
