@@ -67,7 +67,7 @@ test('Vercel rejects an HTTP/private local URL and requires HTTPS for the GPU ho
   });
 });
 
-test('endpoint without authentication is not marked configured',()=>{
+test('loopback development endpoint can be used without an API key',()=>{\n  withEnv({QWEN_API_BASE_URL:'http://127.0.0.1:11434/v1'},()=>{\n    const {config}=require('../api/_ai-engine');\n    assert.equal(config().configured,true);\n    assert.equal(config().localLoopback,true);\n  });\n});\n\ntest('remote endpoint without authentication is not marked configured',()=>{
   withEnv({QWEN_API_BASE_URL:'https://qwen.example.test/v1'},()=>{
     const {config}=require('../api/_ai-engine');
     assert.equal(config().configured,false);
