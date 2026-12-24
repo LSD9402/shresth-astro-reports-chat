@@ -5,7 +5,7 @@
 - GitHub repository: `LSD9402/shresth-astro-reports-chat`.
 - Working branch: `core-engine-integration`; keep the integration PR open until the user approves the reviewed result.
 - Vercel is used for Preview/staging only. Do not promote to Production or activate payments without explicit approval.
-- The CI workflow passes 42 Node tests, JavaScript syntax checks, Python compilation of the inference server, JSON validation of the Colab notebook, and Python compilation of every code cell in the notebook.
+- The CI workflow passes 54 Node tests, JavaScript syntax checks, Python compilation of the inference server, JSON validation of the Colab notebook, and Python compilation of every code cell in the notebook.
 - Report generation uses a Colab in-memory asynchronous job queue and short status polls to avoid Cloudflare's default 125-second proxy read timeout. Jobs are not durable across a Colab runtime restart.
 - The Colab GPU endpoint is not yet configured in Vercel. The Vercel project currently has no QWEN environment variables. Therefore, live AI chat and report generation are unavailable until the user completes the secure Colab/Cloudflare/Vercel connection.
 - No customer database is configured.
@@ -14,7 +14,7 @@
 
 - Qwen 3.8-27B runs in a Google Colab GPU runtime. It does not run on a Windows PC and is not hosted by Vercel.
 - `colab/Shresth_Qwen_Colab_Runtime.ipynb` checks CUDA, installs AirLLM 4.0.1 and API dependencies, starts the loopback-only inference server, starts the named Cloudflare Tunnel, waits for model readiness, and tests a real completion through the public HTTPS endpoint.
-- The Vercel API bridge uses `QWEN_API_BASE_URL`, `QWEN_MODEL`, `QWEN_API_KEY`, and Cloudflare Access Service Token variables.
+- The Vercel API bridge uses `QWEN_API_BASE_URL`, `QWEN_MODEL`, `QWEN_API_KEY`, and both Cloudflare Access Service Token variables. The Colab server always requires the bearer key; Vercel must also pass both Access headers.
 - Keep the inference server bound to `127.0.0.1:8000`. Publish it only through the named Cloudflare Tunnel protected by a Cloudflare Access Service Auth policy. Do not expose port 8000 directly or use an unauthenticated Quick Tunnel.
 - Colab runtimes can disconnect or expire. When a runtime stops, both Qwen and the tunnel stop. Restart the notebook to reconnect. This design does not claim automatic recovery after Colab terminates a runtime.
 - Do not add a paid inference provider or Vercel AI Gateway. The selected inference provider is the user's Colab GPU.
@@ -57,9 +57,11 @@
 - [ ] Have a qualified Jyotish practitioner review the house-lord synthesis, Yoga/Doṣa definitions, conditions, exclusions and cancellations.
 - [ ] Implement authentication, persistent storage, consent, data minimisation, retention/deletion controls and support contact.
 - [ ] Implement server-side access control for the unchanged plans and an auditable usage ledger.
-- [ ] Implement a reliable PDF pipeline and verify readable, downloadable reports on mobile and desktop.
+- [x] Implement server-side PDF generation after chart recalculation and report-evidence validation.
+- [ ] Complete visual PDF QA, pagination checks and readable-download tests on mobile and desktop; multilingual Indic-script typography remains pending.
 - [ ] Implement and test merchant onboarding, signed payment webhooks, order records, refunds, idempotency and entitlement fulfilment.
-- [ ] Add API rate limits, abuse protection, GPU queue/concurrency limits, monitoring, alerting and load tests.
+- [x] Add an in-memory Colab inference queue with a maximum of three active jobs and serialized GPU inference; each report job is bound to a stable SHA-256 fingerprint of the server-computed chart.
+- [ ] Add API rate limits, abuse protection, durable job recovery, monitoring, alerting and load tests.
 - [ ] Complete security review, dependency audit, accessibility and mobile/browser QA.
 - [ ] Obtain explicit user approval before Production promotion, payment activation or customer onboarding.
 
