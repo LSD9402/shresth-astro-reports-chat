@@ -16,6 +16,7 @@ const ROUTES = Object.freeze({
   'payment/qr': () => require('../server/api/payment/qr'),
   'payment/refund': () => require('../server/api/payment/refund'),
   'payment/webhook': () => require('../server/api/payment/webhook'),
+  'personal-reading-pdf': () => require('../server/api/personal-reading-pdf'),
   profiles: () => require('../server/api/profiles'),
   'report-pdf': () => require('../server/api/report-pdf'),
   'report-status': () => require('../server/api/report-status'),
