@@ -9,10 +9,44 @@ const {
 } = require('@prisri/jyotish');
 
 const PLANETS = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];
+const SIGNS = [
+  'Mesha', 'Vrishabha', 'Mithuna', 'Karka', 'Simha', 'Kanya',
+  'Tula', 'Vrischika', 'Dhanu', 'Makara', 'Kumbha', 'Meena'
+];
+const SIGN_LORDS = [
+  'Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury',
+  'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'
+];
+
+// The classical Shodashavarga set used here. Additional vargas exposed by the
+// dependency are deliberately not silently promoted into the report.
+const VARGAS = [
+  ['d1', 'D1 Rashi', 'Foundational natal chart'],
+  ['d2', 'D2 Hora', 'Resources and sustenance'],
+  ['d3', 'D3 Drekkana', 'Effort, courage and co-borns'],
+  ['d4', 'D4 Chaturthamsha', 'Home, property and foundations'],
+  ['d7', 'D7 Saptamsha', 'Progeny and creative continuity'],
+  ['d9', 'D9 Navamsha', 'Dharma and relationship significators'],
+  ['d10', 'D10 Dashamsha', 'Work, vocation and public role'],
+  ['d12', 'D12 Dwadashamsha', 'Parents and lineage'],
+  ['d16', 'D16 Shodashamsha', 'Vehicles and comforts'],
+  ['d20', 'D20 Vimshamsha', 'Worship and spiritual practice'],
+  ['d24', 'D24 Chaturvimshamsha', 'Learning and education'],
+  ['d27', 'D27 Bhamsha', 'Strength and resilience'],
+  ['d30', 'D30 Trimshamsha', 'Difficulties and vulnerabilities'],
+  ['d40', 'D40 Khavedamsha', 'Auspicious and inauspicious tendencies'],
+  ['d45', 'D45 Akshavedamsha', 'Character and conduct'],
+  ['d60', 'D60 Shashtiamsha', 'Fine-grained traditional analysis']
+];
 
 function isoDate(value) {
   if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return null;
   return value.toISOString().slice(0, 10);
+}
+
+function isoInstant(value) {
+  if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return null;
+  return value.toISOString();
 }
 
 function formatLongitudeInSign(longitude) {
@@ -26,18 +60,110 @@ function formatLongitudeInSign(longitude) {
   return degrees + '° ' + String(minutes).padStart(2, '0') + "' " + String(seconds).padStart(2, '0') + '"';
 }
 
-function mapDashaPeriod(period) {
+function signIndex(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? ((n - 1) % 12 + 12) % 12 : null;
+}
+
+function signLordFromRashi(rashiNumber) {
+  const index = signIndex(rashiNumber);
+  return index === null ? null : SIGN_LORDS[index];
+}
+
+function mapDashaPeriod(period, depth = 0) {
+  if (!period || depth > 2) return null;
+  const children = Array.isArray(period.antars)
+    ? period.antars
+    : Array.isArray(period.pratyantars)
+      ? period.pratyantars
+      : [];
   return {
-    lord: period.planet,
+    lord: String(period.planet || ''),
     durationYears: Number(period.durationYears || 0),
     start: isoDate(period.startTime),
     end: isoDate(period.endTime),
-    subPeriods: Array.isArray(period.antars)
-      ? period.antars.map(antar => ({
-          lord: antar.planet,
-          durationYears: Number(antar.durationYears || 0),
-          start: isoDate(antar.startTime),
-          end: isoDate(antar.endTime)
+    startInstant: isoInstant(period.startTime),
+    endInstant: isoInstant(period.endTime),
+    progressPercent: Number.isFinite(period.progressPercent) ? Number(period.progressPercent) : null,
+    subPeriods: children.map(child => mapDashaPeriod(child, depth + 1)).filter(Boolean)
+  };
+}
+
+function mapHouse(house, index, ascendantSignIndex) {
+  const rashiNumber = Number(house?.rashi);
+  const rashiIndex = signIndex(rashiNumber);
+  return {
+    number: Number(house?.number || index + 1),
+    sign: rashiIndex === null ? null : SIGNS[rashiIndex],
+    signIndex: rashiIndex,
+    lord: signLordFromRashi(rashiNumber),
+    planets: Array.isArray(house?.planets) ? house.planets.slice() : [],
+    wholeSignHouse: ascendantSignIndex === null || rashiIndex === null
+      ? null
+      : ((rashiIndex - ascendantSignIndex + 12) % 12) + 1
+  };
+}
+
+function mapVargaChart(kundli, key, definition, timeUnknown) {
+  const raw = kundli.vargas && kundli.vargas[key];
+  if (!raw || !raw.planets) return null;
+  const ascRashiIndex = timeUnknown ? null : signIndex(raw.ascendant?.rashi);
+  const planets = {};
+  for (const name of PLANETS) {
+    const item = raw.planets[name];
+    if (!item) continue;
+    const idx = signIndex(item.rashi);
+    planets[name] = {
+      sign: item.rashiName || (idx === null ? null : SIGNS[idx]),
+      signIndex: idx
+    };
+  }
+  return {
+    key,
+    name: definition[1],
+    traditionalDomain: definition[2],
+    ascendant: timeUnknown ? null : {
+      sign: raw.ascendant?.rashiName || (ascRashiIndex === null ? null : SIGNS[ascRashiIndex]),
+      signIndex: ascRashiIndex
+    },
+    planets,
+    houses: timeUnknown ? [] : (Array.isArray(raw.houses)
+      ? raw.houses.map(mapHouse)
+      : [])
+  };
+}
+
+function mapDrishti(kundli, timeUnknown) {
+  if (timeUnknown || !kundli.drishti) return null;
+  const value = kundli.drishti;
+  const planets = Object.entries(value.planetAspects || {}).map(([name, item]) => ({
+    planet: name,
+    sourceHouse: Number(item.sourceHouse),
+    sourceSign: SIGNS[signIndex(item.sourceRashi)] || null,
+    aspects: Array.isArray(item.aspectedHouses)
+      ? item.aspectedHouses.map(aspect => ({
+          house: Number(aspect.house),
+          sign: SIGNS[signIndex(aspect.rashi)] || null,
+          type: String(aspect.type || '')
+        }))
+      : [],
+    aspectedPlanets: Array.isArray(item.aspectedPlanets)
+      ? item.aspectedPlanets.map(aspect => ({
+          planet: String(aspect.planet),
+          house: Number(aspect.house),
+          type: String(aspect.type || '')
+        }))
+      : []
+  }));
+  return {
+    method: 'Rule-based Parashari sign/house drishti from the calculation library',
+    planets,
+    mutualAspects: Array.isArray(value.mutualAspects)
+      ? value.mutualAspects.map(item => ({
+          planet1: item.planet1,
+          planet2: item.planet2,
+          planet1AspectOnPlanet2: item.planet1AspectOnPlanet2,
+          planet2AspectOnPlanet1: item.planet2AspectOnPlanet1
         }))
       : []
   };
@@ -46,13 +172,13 @@ function mapDashaPeriod(period) {
 function mapYogas(kundli, timeUnknown) {
   if (timeUnknown) return [];
   try {
-    const report = getYogasAndDoshas(kundli, { lang: 'en' });
+    const report = getYogasAndDoshas(kundli, { lang: 'en' }) || {};
     const groups = [
-      ['rajaYogas', 'rule matched'],
-      ['dhanaYogas', 'rule matched'],
-      ['mahapurushaYogas', 'rule matched'],
-      ['specialAuspiciousYogas', 'rule matched'],
-      ['vipreetRajYogas', 'rule matched'],
+      ['rajaYogas', 'rule-library match; review conditions'],
+      ['dhanaYogas', 'rule-library match; review conditions'],
+      ['mahapurushaYogas', 'rule-library match; review conditions'],
+      ['specialAuspiciousYogas', 'rule-library match; review conditions'],
+      ['vipreetRajYogas', 'rule-library match; review conditions'],
       ['inauspiciousDoshas', 'review required']
     ];
     const output = [];
@@ -65,25 +191,25 @@ function mapYogas(kundli, timeUnknown) {
           : item.planet || '';
         output.push({
           name: String(name),
-          basis: planets
+          category: key,
+          basis: String(item.description || item.basis || (planets
             ? 'Rule-library indicator involving ' + planets + '.'
-            : 'Rule-library indicator; see the calculation notes.',
-          status
+            : 'Rule-library indicator; detailed conditions were not returned.')),
+          status,
+          sourceDetails: item.conditions || item.details || null
         });
       }
     }
-    return output.slice(0, 30);
-  } catch (error) {
-    // A yoga detector failure must not invalidate an otherwise valid chart.
+    return output.slice(0, 60);
+  } catch (_) {
     return [];
   }
 }
 
 /**
- * Deterministic chart adapter. utcInstant must already represent the user's
- * local birth date/time converted using the UTC offset in force at birth.
- * The library is used for astronomical and classical chart calculations only;
- * its life-event prediction scores are deliberately not used.
+ * Deterministic chart adapter. utcInstant must already represent the local
+ * birth date/time converted using the IANA time zone or the historical offset
+ * in force on the birth date. The library's predictive scores are not used.
  */
 function computeVedicChart(input, options = {}) {
   const birthDate = new Date(input.utcInstant);
@@ -94,20 +220,30 @@ function computeVedicChart(input, options = {}) {
   if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) throw new Error('Longitude is out of range.');
 
   const now = options.asOf instanceof Date ? options.asOf : new Date();
+  if (!Number.isFinite(now.getTime())) throw new Error('A valid calculation reference date is required.');
   const timeUnknown = input.timeAccuracy === 'unknown';
   const observer = new Observer(latitude, longitude, 0);
   const kundli = getKundli(birthDate, observer, {
     ayanamsa: 'lahiri',
-    houseSystem: 'whole_sign'
+    houseSystem: 'whole_sign',
+    includeChalit: true,
+    includeSpecialLagnas: true,
+    includeArudhas: true,
+    includeReferenceCharts: true
   });
 
   const moon = kundli.planets.Moon;
+  if (!moon || !Number.isFinite(moon.longitude)) throw new Error('The calculation library did not return a valid Moon position.');
   const dashaResult = calculateVimshottariDasha(moon.longitude, birthDate, now);
+  const rawVargas = VARGAS
+    .map(definition => mapVargaChart(kundli, definition[0], definition, timeUnknown))
+    .filter(Boolean);
+  const vargas = Object.fromEntries(rawVargas.map(item => [item.key, item]));
+
   const positions = PLANETS.map(name => {
     const planet = kundli.planets[name];
-    const d9Planet = kundli.vargas && kundli.vargas.d9 && kundli.vargas.d9.planets
-      ? kundli.vargas.d9.planets[name]
-      : null;
+    if (!planet || !Number.isFinite(planet.longitude)) throw new Error('Missing calculated position for ' + name + '.');
+    const d9Planet = vargas.d9?.planets?.[name] || null;
     const house = timeUnknown
       ? null
       : (kundli.houses.find(item => Array.isArray(item.planets) && item.planets.includes(name)) || {}).number || null;
@@ -115,16 +251,18 @@ function computeVedicChart(input, options = {}) {
       planet: name,
       siderealLongitude: Number(planet.longitude.toFixed(8)),
       sign: planet.rashiName,
-      signIndex: planet.rashi - 1,
+      signIndex: signIndex(planet.rashi),
       degreeInSign: Number(planet.degree.toFixed(6)),
       degreeFormatted: formatLongitudeInSign(planet.longitude),
       house,
-      navamsaSign: d9Planet ? d9Planet.rashiName : null,
+      navamsaSign: d9Planet ? d9Planet.sign : null,
       nakshatra: planet.nakshatra,
       nakshatraLord: planet.nakshatraLord,
       pada: planet.pada,
       isRetrograde: Boolean(planet.isRetrograde),
-      dignity: planet.dignity
+      isCombust: Boolean(planet.isCombust),
+      isVargottama: Boolean(planet.isVargottama),
+      dignity: planet.dignity || null
     };
   });
 
@@ -132,36 +270,43 @@ function computeVedicChart(input, options = {}) {
     planet: 'Ascendant',
     isAscendant: true,
     sign: kundli.ascendant.rashiName,
-    signIndex: kundli.ascendant.rashi - 1,
-    degreeInSign: Number(kundli.ascendant.longitude % 30),
+    signIndex: signIndex(kundli.ascendant.rashi),
+    degreeInSign: Number((kundli.ascendant.longitude % 30).toFixed(8)),
     degreeFormatted: formatLongitudeInSign(kundli.ascendant.longitude),
-    navamsaSign: kundli.vargas && kundli.vargas.d9
-      ? kundli.vargas.d9.ascendant.rashiName
-      : null,
+    navamsaSign: vargas.d9?.ascendant?.sign || null,
     house: 1
   };
 
-  const mahadashas = Array.isArray(dashaResult.mahadashas)
-    ? dashaResult.mahadashas
-    : [];
-  const periods = mahadashas.map(mapDashaPeriod);
+  const dashaPeriods = Array.isArray(dashaResult.mahadashas) ? dashaResult.mahadashas : [];
+  const periods = dashaPeriods.map(period => mapDashaPeriod(period)).filter(Boolean);
   const currentMaha = dashaResult.currentMahadasha;
   const currentAntar = dashaResult.currentAntar;
-  const current = currentMaha && currentAntar
-    ? {
-        maha: currentMaha.planet,
-        antara: currentAntar.planet,
-        mahaStart: isoDate(currentMaha.startTime),
-        mahaEnd: isoDate(currentMaha.endTime)
-      }
-    : null;
+  const currentPratyantar = dashaResult.currentPratyantar;
+  const current = currentMaha ? {
+    maha: currentMaha.planet,
+    antara: currentAntar?.planet || null,
+    pratyantara: currentPratyantar?.planet || null,
+    mahaStart: isoDate(currentMaha.startTime),
+    mahaEnd: isoDate(currentMaha.endTime),
+    antaraStart: isoDate(currentAntar?.startTime),
+    antaraEnd: isoDate(currentAntar?.endTime),
+    pratyantaraStart: isoDate(currentPratyantar?.startTime),
+    pratyantaraEnd: isoDate(currentPratyantar?.endTime)
+  } : null;
 
+  const ascendantSignIndex = timeUnknown ? null : signIndex(kundli.ascendant.rashi);
+  const houses = timeUnknown ? [] : (Array.isArray(kundli.houses)
+    ? kundli.houses.map((house, index) => mapHouse(house, index, ascendantSignIndex))
+    : []);
   const ayanamsaDegrees = getAyanamsa(birthDate, 'lahiri');
   const timeWarnings = [];
   if (timeUnknown) {
-    timeWarnings.push('Birth time is unknown. Planet positions and Moon Nakshatra use a local-noon placeholder. Lagna, houses and Yoga/Doṣa checks are withheld. Moon Nakshatra and Vimshottari periods are provisional until the actual birth time is known.');
+    timeWarnings.push('Birth time is unknown. A local-noon placeholder is used for time-sensitive planetary values. Ascendant, houses, divisional-chart Ascendants, Chalit, special lagnas, Arudha Padas and Yoga/Doṣa checks are withheld. Moon Nakshatra and Vimshottari periods are provisional until the actual birth time is known.');
   } else if (input.timeAccuracy === 'approximate') {
-    timeWarnings.push('Approximate birth time: Ascendant, divisional ascendants and house-based interpretation are provisional.');
+    timeWarnings.push('Approximate birth time: Ascendant, all divisional-chart Ascendants, house-based interpretation, Chalit and time-sensitive varga boundaries are provisional.');
+  }
+  if (input.timeAccuracy === 'approximate' || timeUnknown) {
+    timeWarnings.push('D30 and D60 are especially sensitive to small longitude/time differences. Do not interpret them as firm when birth-time precision is uncertain.');
   }
 
   return {
@@ -173,6 +318,7 @@ function computeVedicChart(input, options = {}) {
       place: String(input.place || '').slice(0, 120),
       latitude,
       longitude,
+      timeZone: input.timeZone || null,
       utcOffsetMinutes: Number(input.utcOffsetMinutes),
       utcInstant: birthDate.toISOString()
     },
@@ -188,35 +334,50 @@ function computeVedicChart(input, options = {}) {
       resolvedUtcOffsetMinutes: Number(input.utcOffsetMinutes),
       dashaYearLengthDays: 365.2425,
       calculationAsOf: now.toISOString(),
-      status: 'Swiss Ephemeris reference fixtures are supplied by the engine project; this application still requires its own regression and practitioner review.'
+      vargaSet: rawVargas.map(item => item.name),
+      status: 'Calculated with the pinned Jyotish engine. Independent reference coverage and practitioner review remain separate validation gates.'
     },
     ascendant,
     moon: {
       sign: moon.rashiName,
+      siderealLongitude: Number(moon.longitude.toFixed(8)),
+      degreeInSign: Number(moon.degree.toFixed(6)),
       nakshatra: moon.nakshatra,
       pada: moon.pada,
       nakshatraLord: moon.nakshatraLord
     },
     positions,
+    houses,
+    vargas,
+    grahaDrishti: mapDrishti(kundli, timeUnknown),
+    specialLagnas: timeUnknown ? null : (kundli.specialLagnas || null),
+    arudhaPadas: timeUnknown ? null : (kundli.arudhaPadas || null),
+    chalit: timeUnknown ? null : (kundli.chalit || null),
+    referenceCharts: timeUnknown ? null : {
+      chandra: kundli.chandraKundli || null,
+      surya: kundli.suryaKundli || null
+    },
     yogas: mapYogas(kundli, timeUnknown),
     dasha: {
       system: 'Vimshottari',
-      birthMahadashaLord: dashaResult.mahadashas[0] ? dashaResult.mahadashas[0].planet : moon.nakshatraLord,
-      balanceAtBirthYears: dashaResult.mahadashas[0]
-        ? Number(dashaResult.mahadashas[0].durationYears.toFixed(8))
+      yearLengthDays: 365.2425,
+      birthMahadashaLord: dashaPeriods[0] ? dashaPeriods[0].planet : moon.nakshatraLord,
+      balanceAtBirthYears: dashaPeriods[0]
+        ? Number(dashaPeriods[0].durationYears.toFixed(8))
         : null,
       current,
-      periods: periods.slice(0, 12)
+      periods
     },
     timeWarnings,
     limitations: [
       'Calculation convention: Lahiri Chitrapaksha, mean lunar node and whole-sign houses.',
-      'The engine package includes three committed Swiss Ephemeris comparison fixtures; Shresth Astro must independently expand this to a broader date, location and boundary test set.',
-      'Yoga/Doṣa checks are rule-library indicators. Tradition-specific conditions, cancellation rules and strength judgements require practitioner review.',
-      'Career, marriage, health and wealth scores from third-party prediction modules are not used as measured probabilities or guaranteed outcomes.',
-      'Birth time and historical UTC offset must be correct. The application currently accepts a manually supplied UTC offset and does not automatically resolve historical daylight-saving rules.'
+      'The application exposes the classical Shodashavarga set returned by the pinned calculation library. This is not a substitute for independent numerical validation of every divisional boundary.',
+      'Yoga/Doṣa outputs are rule-library indicators. Tradition-specific conditions, cancellations, strength judgements and practitioner interpretation remain review requirements.',
+      'D30 and D60 are highly sensitive to exact birth time and longitude. Treat them as provisional when birth-time accuracy is not exact.',
+      'Career, marriage, health and wealth outputs are not measured probabilities or guaranteed outcomes. No third-party life-event prediction scores are used.',
+      'Panchanga sunrise, local sunrise/sunset and location-specific observables are not included in this chart payload.'
     ]
   };
 }
 
-module.exports = { computeVedicChart, formatLongitudeInSign };
+module.exports = { computeVedicChart, formatLongitudeInSign, VARGAS, SIGN_LORDS };
