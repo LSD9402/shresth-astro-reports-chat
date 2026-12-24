@@ -46,6 +46,10 @@ The repository currently tests three numeric comparison fixtures generated with 
 
 Current target tolerances are 0.001° for ayanamsa and 0.01° for Ascendant and planetary longitudes. This is a small regression set, not a universal accuracy guarantee. Before public release, expand it to at least 30–50 independent charts covering historical time zones, high latitudes, retrograde stations, sign and varga boundaries, and multiple centuries. Record each reference source, calculation convention, expected output, observed output and tolerance.
 
+## Server-side chart authority
+
+The browser sends the original birth date, time, location, time accuracy and timezone to the API. Chart calculation, report generation and chat all use the same server-side chart service. Report/chat endpoints recalculate from birth details for each request and ignore browser-supplied chart JSON, preventing edited client values from becoming report evidence. The model receives the server-computed result and is explicitly prohibited from changing chart facts.
+
 ## Report and interpretation controls
 
 - Report generation receives calculated placements, house lordship, supported divisional charts, aspects, Ashtakavarga, rule-library Yoga/Doṣa indicators and the supplied Vimshottari timeline.
