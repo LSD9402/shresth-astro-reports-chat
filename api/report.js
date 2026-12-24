@@ -39,7 +39,7 @@ module.exports = async function (req, res) {
   catch (_) {
     return res.status(400).json({ ok: false, code: 'INVALID_CHART_JSON', error: 'Chart context must be valid JSON.' });
   }
-  if (payloadJson.length > 30000) {
+  if (payloadJson.length > 60000) {
     return res.status(413).json({
       ok: false,
       code: 'CHART_CONTEXT_TOO_LARGE',
