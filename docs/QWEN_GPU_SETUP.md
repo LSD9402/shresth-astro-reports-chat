@@ -46,6 +46,55 @@ Browser
 - Add request timeouts, concurrency limits, rate limits, queueing and usage logging.
 - Do not expose model management or shell/admin endpoints.
 
+## Windows Cloudflare Tunnel and Access setup
+
+Use a locally-managed named tunnel. Do not use a temporary Quick Tunnel for a production-like model endpoint.
+
+1. Install `cloudflared` on the NVIDIA GPU PC and sign in:
+   ```powershell
+   cloudflared tunnel login
+   cloudflared tunnel create shresth-qwen
+   ```
+   Save the tunnel UUID shown by the command. The credentials JSON is created under `%USERPROFILE%\.cloudflared\`; keep it on the GPU host and out of Git.
+
+2. Add the public DNS route for a hostname on a domain in the Cloudflare account:
+   ```powershell
+   cloudflared tunnel route dns shresth-qwen qwen.<YOUR_DOMAIN>
+   ```
+
+3. Copy `deploy/cloudflared/config.yml.example` to `%USERPROFILE%\.cloudflared\config.yml`. Replace the tunnel UUID, Windows username, credentials path and hostname. Keep the origin service as `http://127.0.0.1:8000`; the model server must listen on loopback, not on a public network interface.
+
+4. Start and verify the tunnel:
+   ```powershell
+   cloudflared tunnel run shresth-qwen
+   cloudflared tunnel info shresth-qwen
+   ```
+   Keep this process running, or install it as a Windows service after interactive testing passes.
+
+5. Protect the hostname with Cloudflare Access:
+   - In Zero Trust, create a Service Token under **Access controls → Service credentials → Service Tokens**.
+   - Create a **Self-hosted** Access application for `qwen.<YOUR_DOMAIN>`.
+   - Add a policy whose action is **Service Auth**, with an Include rule selecting only the service token created above. Do not use a normal interactive Allow policy for this machine-to-machine API.
+   - Save the Client ID and Client Secret once. Store them as Vercel Preview environment variables `QWEN_CF_ACCESS_CLIENT_ID` and `QWEN_CF_ACCESS_CLIENT_SECRET`. Never commit or paste them into chat.
+
+6. Configure Vercel Preview variables:
+   - `QWEN_API_BASE_URL=https://qwen.<YOUR_DOMAIN>/v1`
+   - `QWEN_MODEL=<exact model id from /v1/models>`
+   - `QWEN_CF_ACCESS_CLIENT_ID=<service-token client id>`
+   - `QWEN_CF_ACCESS_CLIENT_SECRET=<service-token client secret>`
+   - Optional `QWEN_CHAT_MODEL` and `QWEN_REPORT_MODEL` if the server exposes distinct model aliases.
+   - Use `QWEN_API_KEY` only when the local inference gateway also requires a bearer token.
+
+7. From the GPU PC, verify `https://qwen.<YOUR_DOMAIN>/v1/models` with both Access service-token headers, then run `npm run qwen:smoke` using the secured base URL and the service-token variables. Redeploy staging and verify `/api/llm-status`, a real chart-grounded chat and a full report.
+
+Important: a Cloudflare Tunnel publishes the hostname to the Internet. Access must be configured with the Service Auth policy before the route is exposed. Keep the local inference service bound to loopback, and do not expose Ollama/vLLM/llama.cpp admin or management APIs through this hostname.
+
+Official Cloudflare references:
+- [Create and publish a named Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/get-started/)
+- [Locally-managed tunnel configuration](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/create-local-tunnel/)
+- [Cloudflare Access service tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
+- [Service Auth policy for machine-to-machine calls](https://developers.cloudflare.com/cloudflare-one/access-controls/authenticate-agents/)
+
 ## Model and runtime
 
 Use the aligned official Qwen 3.8 27B checkpoint, not a Heretic/abliterated variant. Select the serving runtime based on the actual GPU model, VRAM, system RAM and quantisation. The previous AirLLM/T4 Colab run was a short inference proof, not a persistent production server. The intended runtime is the owner's NVIDIA GPU machine.
