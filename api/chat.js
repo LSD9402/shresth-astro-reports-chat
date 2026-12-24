@@ -3,21 +3,33 @@
 const { complete, config } = require('./_ai-engine');
 const { normalizePrompt } = require('./_prompt-normalizer');
 const { searchOntology } = require('./_unity-ontology');
+const { calculateChartFromBirthInput, ChartInputError } = require('../src/chart-service');
 
 module.exports = async function (req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST required' });
 
   const body = req.body || {};
   const question = typeof body.question === 'string' ? body.question.trim() : '';
-  const chart = body.chart || {};
   if (!question || question.length > 2000) {
     return res.status(400).json({ error: 'A question up to 2,000 characters is required.' });
   }
 
+  let chart;
+  try {
+    chart = calculateChartFromBirthInput(body.birth);
+  } catch (error) {
+    const status = error instanceof ChartInputError || error?.statusCode === 400 ? 400 : 500;
+    return res.status(status).json({
+      ok: false,
+      code: 'INVALID_BIRTH_DETAILS',
+      error: status === 400 ? error.message : 'The server could not recalculate the supplied birth details.'
+    });
+  }
+
   let chartSize = 0;
   try { chartSize = JSON.stringify(chart).length; }
-  catch (_) { return res.status(400).json({ error: 'Chart context must be valid JSON.' }); }
-  if (chartSize > 60000) return res.status(413).json({ error: 'Chart context is too large.' });
+  catch (_) { return res.status(400).json({ error: 'The server calculation returned invalid JSON.' }); }
+  if (chartSize > 60000) return res.status(413).json({ error: 'Calculated chart context is too large.' });
 
   const history = Array.isArray(body.history)
     ? body.history.slice(-10)
