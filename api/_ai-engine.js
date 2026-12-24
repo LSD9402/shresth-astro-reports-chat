@@ -14,12 +14,9 @@ function config() {
   let endpointValid = false;
   try {
     const parsed = new URL(base);
-    const localLoopback = !process.env.VERCEL &&
-      parsed.protocol === 'http:' &&
-      ['localhost', '127.0.0.1'].includes(parsed.hostname);
     endpointValid = parsed.protocol === 'https:' ||
       (!process.env.VERCEL && parsed.protocol === 'http:');
-    
+
   } catch (_) {
     endpointValid = false;
   }
