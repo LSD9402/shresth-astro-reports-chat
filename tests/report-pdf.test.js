@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { calculateChartFromBirthInput } = require('../src/chart-service');
 const { generateReportPdf, pdfSafeText } = require('../src/pdf-report');
-const reportPdf = require('../api/report-pdf');
+const reportPdf = require('../server/api/report-pdf');
 
 const TEST_BIRTH = {
   name: 'PDF Test Profile',

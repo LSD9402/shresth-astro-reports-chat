@@ -3,11 +3,11 @@
 const {complete,config}=require('./_ai-engine');
 const {normalizePrompt}=require('./_prompt-normalizer');
 const {searchOntology}=require('./_unity-ontology');
-const {calculateChartFromBirthInput,ChartInputError}=require('../src/chart-service');
+const {calculateChartFromBirthInput,ChartInputError}=require('../../src/chart-service');
 const db=require('./_database');
 const {requireFeature}=require('./_plans');
 const {checkRateLimit}=require('./_rate-limit');
-const {retrieveStair}=require('../src/stair-retriever');
+const {retrieveStair}=require('../../src/stair-retriever');
 const crypto=require('node:crypto');
 
 module.exports=async function(req,res){

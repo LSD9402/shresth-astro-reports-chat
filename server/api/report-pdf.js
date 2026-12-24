@@ -1,9 +1,9 @@
 'use strict';
 const db=require('./_database');
 const {requireFeature}=require('./_plans');
-const {calculateChartFromBirthInput,ChartInputError}=require('../src/chart-service');
-const {fingerprintReportChart,validateGeneratedReport}=require('../src/report-context');
-const {generateReportPdf}=require('../src/pdf-report');
+const {calculateChartFromBirthInput,ChartInputError}=require('../../src/chart-service');
+const {fingerprintReportChart,validateGeneratedReport}=require('../../src/report-context');
+const {generateReportPdf}=require('../../src/pdf-report');
 module.exports=async function(req,res){
  if(req.method!=='POST')return res.status(405).json({ok:false,error:'POST required'});
  const access=await requireFeature(req,res,'report.download');if(!access)return;

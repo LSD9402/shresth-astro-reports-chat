@@ -3,7 +3,7 @@ const crypto=require('node:crypto');
 const db=require('./_database');
 const {verifySameOrigin}=require('./_auth');
 const {requireFeature}=require('./_plans');
-const {calculateChartFromBirthInput,ChartInputError}=require('../src/chart-service');
+const {calculateChartFromBirthInput,ChartInputError}=require('../../src/chart-service');
 function normalizeProfile(value){
  const birth=value&&typeof value==='object'?{...value}:{};
  const name=String(birth.name||'').trim();

@@ -1,11 +1,11 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const calculate=require('../api/calculate');
-const chat=require('../api/chat');
-const report=require('../api/report');
-const reportStatus=require('../api/report-status');
-const llmStatus=require('../api/llm-status');
+const calculate=require('../server/api/calculate');
+const chat=require('../server/api/chat');
+const report=require('../server/api/report');
+const reportStatus=require('../server/api/report-status');
+const llmStatus=require('../server/api/llm-status');
 
 const TEST_BIRTH={name:'API fixture',birthDate:'2000-01-01',birthTime:'12:00',timeAccuracy:'exact',place:'New Delhi',latitude:28.6139,longitude:77.209,utcOffsetMinutes:0};
 

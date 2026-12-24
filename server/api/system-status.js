@@ -4,7 +4,7 @@ const db=require('./_database');
 const {PLANS}=require('./_plans');
 const {settings:ontologySettings,inspectOntology}=require('./_unity-ontology');
 const {isConfigured:emailConfigured}=require('./_mailer');
-const {retrieveStair}=require('../src/stair-retriever');
+const {retrieveStair}=require('../../src/stair-retriever');
 const {paymentConfiguration}=require('./_payments');
 module.exports=async function(req,res){
  if(req.method!=='GET')return res.status(405).json({ok:false,error:'GET required'});

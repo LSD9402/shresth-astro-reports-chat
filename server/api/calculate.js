@@ -1,5 +1,5 @@
 'use strict';
-const {calculateChartFromBirthInput,ChartInputError}=require('../src/chart-service');
+const {calculateChartFromBirthInput,ChartInputError}=require('../../src/chart-service');
 const {requireFeature}=require('./_plans');
 const {checkRateLimit}=require('./_rate-limit');
 

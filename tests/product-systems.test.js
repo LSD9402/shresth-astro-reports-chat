@@ -1,12 +1,12 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {PLANS,requireFeature}=require('../api/_plans');
+const {PLANS,requireFeature}=require('../server/api/_plans');
 const {SECTIONS,retrieveStair,validateRetrievedSections}=require('../src/stair-retriever');
-const {passwordPolicy,hashToken}=require('../api/_auth');
-const {paymentConfiguration}=require('../api/_payments');
-const systemStatus=require('../api/system-status');
-const auth=require('../api/auth');
+const {passwordPolicy,hashToken}=require('../server/api/_auth');
+const {paymentConfiguration}=require('../server/api/_payments');
+const systemStatus=require('../server/api/system-status');
+const auth=require('../server/api/auth');
 function makeRes(){const state={status:200,body:null,headers:{}};return {state,status(code){state.status=code;return this;},json(body){state.body=body;return this;},setHeader(k,v){state.headers[k]=v;return this;}};}
 test('plan catalogue preserves approved prices and feature boundaries',()=>{assert.equal(PLANS.essentials.pricePaise,14900);assert.equal(PLANS.complete_vedic.pricePaise,49900);assert.equal(PLANS.premium_chat.pricePaise,99900);assert.ok(!PLANS.essentials.features.includes('chat.ask'));assert.ok(PLANS.premium_chat.features.includes('chat.ask'));});
 test('deterministic structure-aware retrieval returns allowed ToC identifiers',()=>{assert.ok(SECTIONS.length>=9);const result=retrieveStair('Vimshottari Antardasha Mahadasha timing',{topK:5});assert.ok(result.sections.some(x=>x.sectionId==='timing.vimshottari'));assert.equal(result.trainedGenerativeRetriever,false);assert.equal(validateRetrievedSections(result.sections),true);});

@@ -29,7 +29,7 @@ test('Google Colab GPU endpoint accepts loopback development URL and configured 
     QWEN_API_KEY: 'local-test-key',
     QWEN_MODEL: 'qwen-local:27b'
   }, () => {
-    const { config, modelFor } = require('../api/_ai-engine');
+    const { config, modelFor } = require('../server/api/_ai-engine');
     const c = config();
     assert.equal(c.configured, true);
     assert.equal(c.provider, 'Google Colab GPU (AirLLM OpenAI-compatible API)');
@@ -41,7 +41,7 @@ test('Google Colab GPU endpoint accepts loopback development URL and configured 
 
 test('loopback development endpoint still requires the bearer key enforced by the Colab server', () => {
   withEnv({ QWEN_API_BASE_URL: 'http://127.0.0.1:11434/v1' }, () => {
-    const { config } = require('../api/_ai-engine');
+    const { config } = require('../server/api/_ai-engine');
     assert.equal(config().localLoopback, true);
     assert.equal(config().configured, false);
   });
@@ -56,7 +56,7 @@ test('Vercel Colab endpoint sends both bearer authentication and Cloudflare Acce
     QWEN_CF_ACCESS_CLIENT_SECRET: 'client-secret',
     QWEN_MODEL: 'qwen-prod'
   }, () => {
-    const { config, authHeaders } = require('../api/_ai-engine');
+    const { config, authHeaders } = require('../server/api/_ai-engine');
     assert.equal(config().configured, true);
     const headers = authHeaders();
     assert.equal(headers['CF-Access-Client-Id'], 'client-id');
@@ -71,7 +71,7 @@ test('Vercel rejects an HTTP/private local URL and requires HTTPS for the GPU ho
     QWEN_API_BASE_URL: 'http://127.0.0.1:8000/v1',
     QWEN_API_KEY: 'local-test-key'
   }, () => {
-    const { config } = require('../api/_ai-engine');
+    const { config } = require('../server/api/_ai-engine');
     assert.equal(config().endpointValid, false);
     assert.equal(config().configured, false);
   });
@@ -79,7 +79,7 @@ test('Vercel rejects an HTTP/private local URL and requires HTTPS for the GPU ho
 
 test('remote endpoint without authentication is not marked configured', () => {
   withEnv({ QWEN_API_BASE_URL: 'https://qwen.example.test/v1' }, () => {
-    const { config } = require('../api/_ai-engine');
+    const { config } = require('../server/api/_ai-engine');
     assert.equal(config().configured, false);
   });
 });
@@ -92,7 +92,7 @@ test('chat and report can use different local model aliases', () => {
     QWEN_CHAT_MODEL: 'qwen-chat',
     QWEN_REPORT_MODEL: 'qwen-report'
   }, () => {
-    const { modelFor } = require('../api/_ai-engine');
+    const { modelFor } = require('../server/api/_ai-engine');
     assert.equal(modelFor('chat'), 'qwen-chat');
     assert.equal(modelFor('report'), 'qwen-report');
   });
@@ -105,7 +105,7 @@ test('Vercel requires both the Colab bearer key and Cloudflare Access service-to
     QWEN_API_BASE_URL: 'https://qwen.example.test/v1',
     QWEN_API_KEY: 'bearer-key'
   }, () => {
-    const { config } = require('../api/_ai-engine');
+    const { config } = require('../server/api/_ai-engine');
     assert.equal(config().configured, false);
   });
 });
@@ -132,7 +132,7 @@ test('report job client creates and polls authenticated short requests', async (
       }
       throw new Error('Unexpected job request URL: ' + url);
     };
-    const { createReportJob, getReportJob } = require('../api/_ai-engine');
+    const { createReportJob, getReportJob } = require('../server/api/_ai-engine');
     const created = await createReportJob({
       messages: [{ role: 'user', content: 'Write this report.' }],
       metadata: { chartHash: 'b'.repeat(64) }
@@ -162,7 +162,7 @@ test('report job client rejects malformed job IDs before network access', async 
     for (const key of ENV_KEYS) delete process.env[key];
     Object.assign(process.env, { QWEN_API_BASE_URL: 'http://127.0.0.1:8000/v1', QWEN_API_KEY: 'bearer-key' });
     global.fetch = async () => { calls += 1; throw new Error('must not call network'); };
-    const { getReportJob } = require('../api/_ai-engine');
+    const { getReportJob } = require('../server/api/_ai-engine');
     await assert.rejects(() => getReportJob('../invalid'), { code: 'QWEN_INVALID_JOB_ID' });
     assert.equal(calls, 0);
   } finally {

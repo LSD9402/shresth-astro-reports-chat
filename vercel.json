@@ -3,17 +3,8 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "functions": {
-    "api/chat.js": {
+    "api/[...path].js": {
       "maxDuration": 60
-    },
-    "api/report.js": {
-      "maxDuration": 30
-    },
-    "api/report-pdf.js": {
-      "maxDuration": 30
-    },
-    "api/report-status.js": {
-      "maxDuration": 30
     }
   },
   "headers": [

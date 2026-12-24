@@ -3,7 +3,7 @@ const crypto=require('node:crypto');
 const db=require('./_database');
 const {verifySameOrigin}=require('./_auth');
 const {requireFeature}=require('./_plans');
-const {calculateChartFromBirthInput,ChartInputError}=require('../src/chart-service');
+const {calculateChartFromBirthInput,ChartInputError}=require('../../src/chart-service');
 module.exports=async function(req,res){
  if(req.method!=='POST')return res.status(405).json({ok:false,error:'POST required'});
  if(!verifySameOrigin(req))return res.status(403).json({ok:false,error:'Cross-site request rejected.'});

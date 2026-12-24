@@ -3,8 +3,8 @@ const {getReportJob}=require('./_ai-engine');
 const db=require('./_database');
 const {requireFeature}=require('./_plans');
 const {checkRateLimit}=require('./_rate-limit');
-const {calculateChartFromBirthInput,ChartInputError}=require('../src/chart-service');
-const {fingerprintReportChart,validateGeneratedReport}=require('../src/report-context');
+const {calculateChartFromBirthInput,ChartInputError}=require('../../src/chart-service');
+const {fingerprintReportChart,validateGeneratedReport}=require('../../src/report-context');
 
 module.exports=async function(req,res){
  if(req.method!=='POST')return res.status(405).json({ok:false,error:'POST required'});

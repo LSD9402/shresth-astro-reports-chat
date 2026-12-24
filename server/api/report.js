@@ -6,9 +6,9 @@ const {searchOntology}=require('./_unity-ontology');
 const db=require('./_database');
 const {requireFeature}=require('./_plans');
 const {checkRateLimit}=require('./_rate-limit');
-const {calculateChartFromBirthInput,ChartInputError}=require('../src/chart-service');
-const {REQUIRED_REPORT_HEADINGS,buildReportPayload,fingerprintReportChart}=require('../src/report-context');
-const {retrieveStair}=require('../src/stair-retriever');
+const {calculateChartFromBirthInput,ChartInputError}=require('../../src/chart-service');
+const {REQUIRED_REPORT_HEADINGS,buildReportPayload,fingerprintReportChart}=require('../../src/report-context');
+const {retrieveStair}=require('../../src/stair-retriever');
 
 const SYSTEM_PROMPT=[
 'You are the senior Jyotisha research writer for Shresth Astro. Produce a substantial, individualised, technically literate Vedic chart report, not a generic horoscope, sales page or short summary.',
