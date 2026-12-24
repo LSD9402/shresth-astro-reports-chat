@@ -17,7 +17,7 @@ Independent Vedic-Jyotish calculator and AI interpretation beta.
 
 ## AI and Qwen
 
-Vercel hosts the frontend and lightweight Node functions, not the 27B model. The AI endpoints need an always-on or autoscaling GPU inference host with a secured OpenAI-compatible `/v1` endpoint. A managed Colab runtime is temporary and is not used as the public API origin.
+Vercel hosts the frontend and lightweight Node functions, not the 27B model. The preferred hosted option is Vercel AI Gateway using `AI_GATEWAY_API_KEY` and model `alibaba/qwen3.8-27b`; a persistent self-hosted endpoint remains an alternative. Paid Qwen model usage requires AI Gateway credits. No key is currently configured, so chat/report remain unavailable. A managed Colab runtime is temporary and is not a public API origin.
 
 Set server-side environment variables from `.env.example` only after a persistent GPU host is configured. Do not put model keys in browser code or source control.
 
