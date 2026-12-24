@@ -4,6 +4,7 @@ let chartData = null;
 let birthInput = null;
 let chatHistory = [];
 let reportMarkdown = '';
+let personalReadingData = null;
 let currentUser=null;
 let activeProfileId=null;
 let activeReportId=null;
@@ -234,6 +235,8 @@ function renderChart(chart, personalReading) {
   checkAI();
 }
 function renderPersonalReading(reading) {
+  personalReadingData=reading||null;
+  if($('downloadPersonalPdf'))$('downloadPersonalPdf').disabled=!personalReadingData;
   const summary=$('personalReadingSummary'),sections=$('personalReadingSections'),method=$('personalReadingMethod');
   if(!reading){
     summary.innerHTML='<p class="empty-note">The detailed personal interpretation is not included in this chart tier.</p>';
@@ -406,6 +409,33 @@ async function makeReport() {
   }finally{button.disabled=false;button.textContent='Generate AI report';}
 }
 
+async function downloadPersonalReadingPdf() {
+  if(!birthInput||!personalReadingData)return;
+  const button=$('downloadPersonalPdf');
+  button.disabled=true;
+  button.textContent='Preparing PDF…';
+  try{
+    const response=await fetch('/api/personal-reading-pdf',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({birth:birthInput}),
+      signal:AbortSignal.timeout(30000)
+    });
+    if(!response.ok){
+      const data=await response.json().catch(()=>({error:'Personal PDF export returned an unreadable response.'}));
+      throw new Error(data.error||'Personal PDF export failed.');
+    }
+    const blob=await response.blob();
+    if(!blob.size||blob.type!=='application/pdf')throw new Error('The server did not return a valid PDF file.');
+    const url=URL.createObjectURL(blob),anchor=document.createElement('a');
+    anchor.href=url;anchor.download='shresth-astro-personal-reading.pdf';anchor.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){
+    setStatus($('personalReadingMethod'),'PERSONAL PDF NOT GENERATED: '+error.message,'is-error');
+  }finally{
+    button.disabled=false;button.textContent='Download personal PDF';
+  }
+}
 async function downloadPdfFile() {
   if (!birthInput || !reportMarkdown) return;
   const button = $('downloadPdf');
@@ -509,6 +539,7 @@ $('birthForm').addEventListener('submit',async(event)=>{
 $('sampleProfile').addEventListener('click',loadSample);
 $('accuracy').addEventListener('change',()=>{ $('birthTime').required=$('accuracy').value!=='unknown'; $('birthTime').disabled=$('accuracy').value==='unknown'; });
 $('generateThreeDay').addEventListener('click',()=>makeThreeDayReading());
+$('downloadPersonalPdf').addEventListener('click',downloadPersonalReadingPdf);
 $('generateReport').addEventListener('click',makeReport);
 $('downloadPdf').addEventListener('click',downloadPdfFile);
 $('vargaSelector').addEventListener('change',()=>{if(chartData)renderVargaTable(chartData,$('vargaSelector').value);});
