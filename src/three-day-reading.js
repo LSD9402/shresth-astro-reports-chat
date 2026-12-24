@@ -239,7 +239,7 @@ function buildDailyDay(natalChart,birthInput,isoDate,asOf) {
     practicalAction:action,
     mindfulOf:watch,
     evidence:[moonText,dashaText,...transitEvidence].filter(Boolean),
-    transits
+    transits:transit
   };
 }
 
