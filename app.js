@@ -430,6 +430,7 @@ async function downloadPersonalReadingPdf() {
     const url=URL.createObjectURL(blob),anchor=document.createElement('a');
     anchor.href=url;anchor.download='shresth-astro-personal-reading.pdf';anchor.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
+    setStatus($('personalReadingMethod'),'Personal PDF prepared. Your download should start now.','is-success');
   }catch(error){
     setStatus($('personalReadingMethod'),'PERSONAL PDF NOT GENERATED: '+error.message,'is-error');
   }finally{
