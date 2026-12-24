@@ -24,8 +24,9 @@ test('three-day reading returns three consecutive daily transit and panchanga re
     assert.ok(day.moon.sign);
     assert.ok(day.moon.nakshatra);
     assert.ok(day.overview.includes('natal Moon'));
-    assert.equal(day.domains.length,4);
+    assert.equal(day.domains.length,5);
     assert.ok(day.domains.some(domain=>domain.label==='Work and career'));
+    assert.ok(day.domains.some(domain=>domain.label==='Wellbeing, routines and rest'));
     assert.ok(day.practicalAction);
     assert.ok(day.evidence.length>=5);
     assert.ok(day.transits.some(item=>item.planet==='Saturn'));
