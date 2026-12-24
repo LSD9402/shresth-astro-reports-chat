@@ -27,7 +27,7 @@ const SCHEMA_SQL=[
 function isConfigured(){return Boolean(String(process.env.DATABASE_URL||'').trim());}
 function getPool(){
  if(!isConfigured()){const error=new Error('Persistent PostgreSQL storage is not configured.');error.code='DATABASE_NOT_CONFIGURED';throw error;}
- if(!pool){const {Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,max:Number(process.env.PG_POOL_MAX||3),idleTimeoutMillis:10000,connectionTimeoutMillis:8000,ssl:/localhost|127\\.0\\.1/.test(process.env.DATABASE_URL)?undefined:{rejectUnauthorized:true}});}
+ if(!pool){const {Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,max:Number(process.env.PG_POOL_MAX||3),idleTimeoutMillis:10000,connectionTimeoutMillis:8000,ssl:/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL)?undefined:{rejectUnauthorized:true}});}
  return pool;
 }
 async function ensureSchema(){if(!schemaPromise)schemaPromise=getPool().query(SCHEMA_SQL).catch(error=>{schemaPromise=null;throw error;});await schemaPromise;}
