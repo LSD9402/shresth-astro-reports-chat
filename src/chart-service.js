@@ -13,13 +13,13 @@ class ChartInputError extends Error {
 
 function calculateChartFromBirthInput(input, options = {}) {
   const body = input && typeof input === 'object' ? input : {};
-  const dateMatch = String(body.birthDate || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  const dateMatch = String(body.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const [year, month, day] = dateMatch ? dateMatch.slice(1).map(Number) : [NaN, NaN, NaN];
   const accuracy = ['exact', 'approximate', 'unknown'].includes(body.timeAccuracy)
     ? body.timeAccuracy
     : 'exact';
   const timeUnknown = accuracy === 'unknown';
-  const timeMatch = timeUnknown ? null : String(body.birthTime || '').match(/^(\\d{2}):(\\d{2})$/);
+  const timeMatch = timeUnknown ? null : String(body.birthTime || '').match(/^(\d{2}):(\d{2})$/);
   const timeParts = timeUnknown ? [12, 0] : timeMatch ? timeMatch.slice(1).map(Number) : [NaN, NaN];
   const [hour, minute] = timeParts;
   const latitude = Number(body.latitude);
