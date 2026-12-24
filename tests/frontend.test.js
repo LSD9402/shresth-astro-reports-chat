@@ -96,4 +96,6 @@ test('frontend chart, report fallback, chart Q&A and disabled payment safeguards
 
   assert.equal(html.includes('id="generateQr"'),false);
   assert.equal(html.includes('id="planId"'),false);
+  assert.match(html,/CHECKOUT NOT ENABLED/);
+  assert.doesNotMatch(html,/9953580047@ybl/);
 });
