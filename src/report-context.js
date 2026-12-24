@@ -79,7 +79,8 @@ function buildReportPayload(chart) {
       timeWarnings: Array.isArray(chart.timeWarnings) ? chart.timeWarnings : [],
       limitations: Array.isArray(chart.limitations) ? chart.limitations : []
     },
-    requiredReportStructure: REQUIRED_REPORT_HEADINGS
+    requiredReportStructure: REQUIRED_REPORT_HEADINGS,
+    requiredConsumerAnswers: REQUIRED_CONSUMER_HEADINGS
   };
 }
 
