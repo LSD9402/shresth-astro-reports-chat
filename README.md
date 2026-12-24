@@ -1,49 +1,58 @@
 # Shresth Astro Reports & Chat
 
-Independent Vedic-Jyotish calculator and AI interpretation beta.
+A chart-calculation and Vedic Jyotisha interpretation application being developed around a local NVIDIA GPU running Qwen 27B.
 
-## Core workstreams
+## Core architecture
 
-1. **Chart and report engine:** The API uses `@prisri/jyotish@1.1.15` for Lahiri sidereal positions, whole-sign houses, Navamsa, mean nodes, and Vimshottari periods. The adapter normalises the library output for this application. It deliberately does not use the library's career, wealth, marriage, health, gemstone or life-event scores as calibrated predictions.
-2. **AI astrologer:** Qwen 3.8 27B is intended to run on the owner's local NVIDIA GPU. Vercel hosts only the frontend and lightweight API functions. The API connects to the local inference server through a secured HTTPS endpoint (recommended: Cloudflare Tunnel + authentication). No paid inference provider is required for the intended setup.
+- **Calculation authority:** `@prisri/jyotish@1.1.15` with Lahiri/Chitrapaksha sidereal positions, mean Rahu/Ketu and whole-sign D1 houses.
+- **Chart structures:** D1, the 20 available divisional charts, house lordship, Graha Drishti, Ashtakavarga, Chalit, special Lagnas, Arudha Padas and Vimshottari periods when returned by the engine.
+- **AI interpretation:** Qwen 27B on the owner's local NVIDIA GPU. Vercel hosts only the frontend and lightweight API. The API uses an OpenAI-compatible HTTPS endpoint secured with a bearer token or Cloudflare Access service token. No paid inference gateway is part of the intended architecture.
+- **Interpretation boundary:** AI interprets the computed chart payload. It must not recalculate or alter planetary positions, degrees, houses or period dates.
 
-## Calculation method and validation
+## Calculation method and accuracy status
 
-- Default conventions: Lahiri/Chitrapaksha, mean Rahu/Ketu, whole-sign houses, Vimshottari with 365.2425 days per year.
-- Birth input accepts an IANA timezone (for example, `Asia/Kolkata` or `America/New_York`) and resolves the historical offset for the birth date. Nonexistent and ambiguous daylight-saving wall times are rejected rather than guessed. A fixed UTC offset remains available as a fallback when no IANA timezone is supplied.
-- Unknown birth time uses a local-noon placeholder for time-sensitive sample positions, suppresses Ascendant/houses/Yoga checks and clearly marks the Moon Nakshatra and Dasha provisional.
-- The selected engine repository commits Swiss Ephemeris Moshier comparison fixtures and records three sample cases. This repository adds regression tests against those fixtures. This is bounded validation, not a universal accuracy guarantee.
-- Practitioner review, wider year/location/boundary testing and historical-timezone tests remain required.
+- Lahiri/Chitrapaksha ayanamsa; mean lunar nodes; whole-sign D1 houses.
+- Birth time accepts IANA time zones, including date-specific historical offsets. Nonexistent and ambiguous daylight-saving wall times are rejected instead of guessed. Fixed UTC offset is a fallback.
+- Unknown birth time uses a local-noon placeholder for time-sensitive values and withholds time-dependent Ascendant, house and strength systems. Moon Nakshatra and Dasha are marked provisional.
+- Current regression coverage compares three committed numeric fixtures with Swiss Ephemeris/Moshier references. This is a starting point, not a universal accuracy guarantee. A 30–50 chart independent reference suite and qualified practitioner review remain required.
+- D30 and D60 are highly sensitive to birth-time precision; approximate-time results must be qualified.
 
-## Local Qwen deployment
+See [Calculation model and validation](docs/ALGORITHM.md).
 
-Configure `QWEN_API_BASE_URL` and `QWEN_API_KEY` in Vercel as encrypted server-side environment variables. The URL must be the externally reachable, authenticated HTTPS OpenAI-compatible `/v1` endpoint exposed by the owner's local NVIDIA GPU host. Set `QWEN_MODEL` to the actual model alias served by the inference server; optionally set separate chat/report aliases.
+## Report-generation contract
 
-The local GPU host must remain online for chat and AI reports to work. Use a persistent service, not a temporary Colab runtime. Do not expose an unauthenticated inference port directly to the public internet. See `docs/QWEN_GPU_SETUP.md`.
+The report API receives the chart's planetary positions, house lords, divisional charts, aspects, Ashtakavarga, rule-library indicators and Vimshottari timeline.
 
-Paid inference gateway configuration is not part of the selected architecture. The application uses the owner's local NVIDIA GPU endpoint only.
+A full AI report must contain all nine required analytical sections and pass a minimum 1,100-word completeness gate. The generation prompt targets 1,800–2,600 words. An incomplete Qwen response is rejected; no canned local summary is presented as an AI report.
 
-## Existing customer plans — preserve unchanged
+The report is currently generated only when the local Qwen service is available. Live model quality and end-to-end report generation still require GPU-host testing.
 
-The three existing plan definitions remain the product policy:
+## Local Qwen setup
+
+Configure these as encrypted/sensitive server-side Vercel environment variables:
+- `QWEN_API_BASE_URL`: secured HTTPS OpenAI-compatible `/v1` endpoint exposed by the local NVIDIA GPU host.
+- `QWEN_API_KEY`: bearer token accepted by the inference gateway, when used.
+- `QWEN_MODEL`: exact model ID returned by the endpoint's `/v1/models`.
+- Optional `QWEN_CHAT_MODEL` and `QWEN_REPORT_MODEL`.
+- Optional `QWEN_CF_ACCESS_CLIENT_ID` and `QWEN_CF_ACCESS_CLIENT_SECRET` for Cloudflare Access service authentication.
+
+Run `npm run qwen:smoke` on the GPU host or a machine that can reach it. The test checks model IDs and makes actual chat and report completions. Do not expose an unauthenticated inference port to the public internet. See [Qwen GPU setup](docs/QWEN_GPU_SETUP.md).
+
+## Existing plan definitions — preserve unchanged
+
 - **Essentials — ₹149:** Core D1 placements and chart summary.
 - **Complete Vedic — ₹499:** D1, D9, Daśā timeline and report.
 - **Premium + Chat — ₹999:** Complete report and AI Q&A when enabled.
 
-These are the current beta plan definitions. Their access rules must not be altered as part of the local-GPU integration. Checkout and entitlement enforcement remain disabled until the payment and account layer is explicitly activated.
+Checkout, persistent accounts and server-side entitlement enforcement are not active. These plan definitions are product policy and must not be changed during the calculation/model integration.
 
-## Plan access and payments
+## Current release status
 
-The tiers are independent of the inference provider. Payment collection remains disabled until the owner approves merchant onboarding and payment verification.
+This repository and Vercel staging deployment are not production-ready. The local GPU endpoint is not configured in Vercel, so live AI chat/report generation is unavailable. Persistent accounts, saved charts, report history, customer storage, subscription enforcement and payment processing are not implemented. Payments remain hard-disabled.
 
-## Explicitly incomplete
+Do not advertise calculation accuracy, collect customer payments or onboard paying customers until the production-readiness checklist is satisfied.
 
-- Persistent user accounts, saved charts, report history and customer database.
-- Local GPU endpoint authentication and end-to-end Qwen generation test.
-- Final subscription enforcement against a persistent user/entitlement database.
-- Wider calculation reference testing, historical timezone resolution and practitioner review.
-
-## Run locally
+## Local development
 
 Requirements: Node.js 20+ and npm 10+.
 
@@ -57,8 +66,8 @@ npm run dev
 ## Deployment
 
 - GitHub: https://github.com/LSD9402/shresth-astro-reports-chat
-- Branch for the core engine integration: `core-engine-integration`
-- Vercel is used for staging/frontend/API only. Do not promote to production without approval.
+- Working branch: `core-engine-integration`
+- Vercel is for staging/frontend/API only. Do not promote to production or activate payments without approval.
 
 ## Intellectual-property boundary
 
