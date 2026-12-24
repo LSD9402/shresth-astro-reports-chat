@@ -5,7 +5,7 @@ let chatHistory = [];
 const $ = (id) => document.getElementById(id);
 const SIGN_NAMES = ['Mesha','Vrishabha','Mithuna','Karka','Simha','Kanya','Tula','Vrischika','Dhanu','Makara','Kumbha','Meena'];
 const SHORT_PLANETS = {Sun:'Su',Moon:'Mo',Mars:'Ma',Mercury:'Me',Jupiter:'Ju',Venus:'Ve',Saturn:'Sa',Rahu:'Ra',Ketu:'Ke'};
-const DEMO_PROFILE = {name:'Test Profile',birthDate:'1990-01-01',birthTime:'06:30',place:'New Delhi, India',latitude:'28.6139',longitude:'77.2090',offset:'330',accuracy:'exact'};
+const DEMO_PROFILE = {name:'Test Profile',birthDate:'1990-01-01',birthTime:'06:30',place:'New Delhi, India',latitude:'28.6139',longitude:'77.2090',offset:'330',timeZone:'Asia/Kolkata',accuracy:'exact'};
 const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chartContext = () => chartData ? {
   profile:chartData.profile, ascendant:chartData.ascendant, moon:chartData.moon,
@@ -49,7 +49,7 @@ function renderRasi(chart) {
 function renderDasha(chart) {
   const current=chart.dasha.current;
   $('currentDasha').innerHTML=current
-    ? '<span>CURRENT PERIOD · ESTIMATED</span><strong>'+safe(current.maha)+' Mahādaśā</strong><small>'+safe(current.antara)+' Antardaśā · '+safe(current.mahaStart)+' to '+safe(current.mahaEnd)+'</small>'
+    ? '<span>CURRENT VIMŚOTTARĪ PERIOD</span><strong>'+safe(current.maha)+' Mahādaśā</strong><small>'+safe(current.antara)+' Antardaśā · '+safe(current.mahaStart)+' to '+safe(current.mahaEnd)+'</small>'
     : '<span>DAŚĀ OVERVIEW</span><strong>'+safe(chart.dasha.birthMahadashaLord)+' at birth</strong><small>Current period is outside the displayed cycle or not determined.</small>';
   $('dashaTimeline').innerHTML=chart.dasha.periods.slice(0,8).map(period=>
     '<div class="dasha-row"><strong>'+safe(period.lord)+'</strong><small>'+Number(period.durationYears).toFixed(2)+' years</small><time>'+safe(period.start)+' – '+safe(period.end)+'</time></div>'
@@ -68,7 +68,7 @@ function renderNavamsa(chart) {
 }
 function renderChart(chart) {
   $('resultTitle').textContent=(chart.profile.name||'Birth chart')+' · Birth chart';
-  $('resultMeta').textContent=[chart.profile.birthDate,chart.profile.birthTime,chart.profile.place].filter(Boolean).join(' · ')+' · '+chart.calculation.ayanamsa+' (approx.)';
+  $('resultMeta').textContent=[chart.profile.birthDate,chart.profile.birthTime,chart.profile.place].filter(Boolean).join(' · ')+' · '+chart.calculation.ayanamsa+' · '+chart.calculation.houseSystem;
   $('lagnaValue').textContent=chart.ascendant?.sign||'Not set';
   $('lagnaDegree').textContent=chart.ascendant?'Ascendant '+degreeText(chart.ascendant.degreeInSign):'Birth time unknown';
   $('moonValue').textContent=chart.moon.sign;
@@ -102,9 +102,11 @@ function buildLocalReport(chart) {
     '',
     'CALCULATION METHOD',
     'Zodiac: '+chart.calculation.zodiac,
-    'Ayanamsa: '+chart.calculation.ayanamsa+' ('+chart.calculation.ayanamsaDegrees+'°; approximate)',
+    'Ayanamsa: '+chart.calculation.ayanamsa+' ('+chart.calculation.ayanamsaDegrees+'°)',
     'House system: '+chart.calculation.houseSystem,
     'Node model: '+chart.calculation.nodeModel,
+    'Engine: '+chart.calculation.engine,
+    'Calculation as of: '+chart.calculation.calculationAsOf,
     '',
     'CORE CHART FACTS',
     'Ascendant: '+(chart.ascendant?chart.ascendant.sign+' '+degreeText(chart.ascendant.degreeInSign):'Not calculated'),
@@ -220,9 +222,9 @@ $('birthForm').addEventListener('submit',async(event)=>{
   const button=$('calculate');button.disabled=true;button.innerHTML='Calculating chart…';
   setStatus($('formStatus'),'Calculating planetary positions and timing periods…');
   const payload={
-    name:$('name').value.trim(),birthDate:$('birthDate').value,birthTime:$('birthTime').value,
+    name:$('name').value.trim(),birthDate:$('birthDate').value,birthTime:$('accuracy').value==='unknown'?null:$('birthTime').value,
     place:$('place').value.trim(),latitude:Number($('latitude').value),longitude:Number($('longitude').value),
-    utcOffsetMinutes:Number($('offset').value),timeAccuracy:$('accuracy').value
+    utcOffsetMinutes:Number($('offset').value),timeZone:$('timeZone').value.trim(),timeAccuracy:$('accuracy').value
   };
   try{
     const data=await postJson('/api/calculate',payload);
@@ -234,21 +236,13 @@ $('birthForm').addEventListener('submit',async(event)=>{
   finally{button.disabled=false;button.innerHTML='Calculate my chart <span>→</span>';}
 });
 $('sampleProfile').addEventListener('click',loadSample);
+$('accuracy').addEventListener('change',()=>{ $('birthTime').required=$('accuracy').value!=='unknown'; $('birthTime').disabled=$('accuracy').value==='unknown'; });
 $('generateReport').addEventListener('click',makeReport);
 $('chatForm').addEventListener('submit',sendChat);
 $('checkAI').addEventListener('click',checkAI);
 $('printReport').addEventListener('click',()=>window.print());
 $('downloadChart').addEventListener('click',downloadChart);
-$('generateQr').addEventListener('click',async()=>{
-  const button=$('generateQr'),result=$('paymentResult');
-  button.disabled=true;button.textContent='Generating QR…';result.textContent='Creating payment QR…';
-  try{
-    const data=await postJson('/api/payment/qr',{planId:$('planId').value});
-    result.innerHTML='<div class="qr-response"><strong>'+safe(data.plan)+' · ₹'+safe(data.amount)+'</strong><img class="qr-image" alt="UPI payment QR for '+safe(data.plan)+'" src="'+safe(data.qrImage)+'"><span>Reference: '+safe(data.orderId)+'</span><small>'+safe(data.warning||'QR is a payment preview only. Verify receipt manually.')+'</small></div>';
-  }catch(error){result.textContent='QR could not be generated. '+error.message;}
-  finally{button.disabled=false;button.innerHTML='Generate UPI QR <span>→</span>';}
-});
-document.querySelectorAll('.plan-select').forEach(button=>button.addEventListener('click',()=>selectPlan(button.dataset.plan)));
+
 document.querySelectorAll('[data-question]').forEach(button=>button.addEventListener('click',()=>{
   if(!chartData){$('chatAnswer').textContent='Calculate a chart first, then select this question again.';return;}
   $('question').value=button.dataset.question;$('question').focus();

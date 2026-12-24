@@ -1,6 +1,6 @@
 'use strict';
 
-const { complete } = require('./_ai-engine');
+const { complete, config } = require('./_ai-engine');
 const { normalizePrompt } = require('./_prompt-normalizer');
 const { searchOntology } = require('./_unity-ontology');
 
@@ -28,10 +28,17 @@ module.exports = async function (req, res) {
   try {
     // The normaliser is a separate first pass. Keep the original text as an
     // authoritative reference so the rewrite cannot silently change intent.
-    const [normalizedPrompt, ontologyContext] = await Promise.all([
-      normalizePrompt(question, options => complete(req, options)),
-      searchOntology(question)
+    const [normalizedResult, ontologyContext] = await Promise.all([
+      normalizePrompt(question, options => complete(req, options))
+        .catch(error => {
+          console.warn('Prompt normalisation skipped:', error?.code || 'NORMALISATION_ERROR');
+          return null;
+        }),
+      searchOntology(question).catch(() => null)
     ]);
+    // Prompt normalisation and retrieval are optional support steps. Neither
+    // may prevent the primary Qwen answer from running.
+    const normalizedPrompt = normalizedResult || question;
 
     const system = [
       'You are Shresth Astro Guide, a careful Vedic Jyotisha explainer.',
@@ -68,7 +75,7 @@ module.exports = async function (req, res) {
     return res.status(200).json({
       ok: true,
       answer: result.answer,
-      engine: 'Self-hosted Qwen via OpenAI-compatible API',
+      engine: 'Qwen 3.8 27B via ' + config().provider,
       model: result.model,
       usage: result.usage,
       normalizedPrompt,

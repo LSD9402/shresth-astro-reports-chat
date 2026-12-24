@@ -6,17 +6,20 @@ const { inspectOntology } = require('./_unity-ontology');
 module.exports = async function (req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'GET required' });
 
-  const qwen = config();
+  const ai = config();
   const ontology = await inspectOntology();
 
-  if (!qwen.base) {
+  if (!ai.configured) {
     return res.status(503).json({
       ok: false,
       configured: false,
       ready: false,
       code: 'AI_NOT_CONFIGURED',
-      message: 'Set QWEN_API_BASE_URL to the secured OpenAI-compatible GPU endpoint.',
-      engine: 'Qwen 3.8 27B GGUF',
+      message: 'Connect the local NVIDIA GPU model server using QWEN_API_BASE_URL and either QWEN_API_KEY or a Cloudflare Access service token. Vercel-hosted APIs require an HTTPS endpoint.',
+      engine: 'Local Qwen 3.8 27B',
+      provider: ai.provider,
+      endpointValid: ai.endpointValid,
+      authenticationConfigured: ai.hasAuthentication,
       ontology
     });
   }
@@ -24,17 +27,39 @@ module.exports = async function (req, res) {
   try {
     const data = await listModels();
     const models = Array.isArray(data?.data) ? data.data : [];
+    const available = new Set(models.map(model => model && model.id).filter(id => typeof id === 'string'));
+    const chatModel = modelFor('chat');
+    const reportModel = modelFor('report');
+    const missingModels = [...new Set([chatModel, reportModel])].filter(id => !available.has(id));
+    if (missingModels.length) {
+      return res.status(503).json({
+        ok: false,
+        configured: true,
+        ready: false,
+        code: 'QWEN_MODEL_NOT_FOUND',
+        engine: 'Qwen 3.8 27B on local NVIDIA GPU',
+        provider: ai.provider,
+        chatModel,
+        reportModel,
+        modelsAvailable: models.length,
+        missingModels,
+        availableModels: [...available],
+        ontology,
+        message: 'The GPU endpoint is reachable, but the configured chat/report model alias is not listed by /v1/models. Set QWEN_MODEL or the chat/report aliases to an exact returned model ID.'
+      });
+    }
     return res.status(200).json({
       ok: true,
       configured: true,
       ready: true,
-      engine: 'Self-hosted Qwen via OpenAI-compatible API',
-      chatModel: modelFor('chat'),
-      reportModel: modelFor('report'),
+      engine: 'Qwen 3.8 27B on local NVIDIA GPU',
+      provider: ai.provider,
+      chatModel,
+      reportModel,
       modelsAvailable: models.length,
       ontology,
-      promptNormalization: 'ASD-STE100-inspired two-stage translation is enabled for each new chat prompt.',
-      message: 'The GPU endpoint is reachable. Run a chat and report request to verify full generation.'
+      promptNormalization: 'Optional best-effort prompt normalisation is enabled for chat.',
+      message: 'The local GPU endpoint and configured model aliases are reachable. A real chat and report request are still required to verify generation.'
     });
   } catch (error) {
     return res.status(error?.code === 'QWEN_TIMEOUT' ? 504 : 502).json({
@@ -42,7 +67,7 @@ module.exports = async function (req, res) {
       configured: true,
       ready: false,
       code: error?.code || 'QWEN_STATUS_ERROR',
-      message: error?.message || 'Could not reach the configured Qwen model server.',
+      message: error?.message || 'Could not reach the local NVIDIA GPU model server.',
       ontology
     });
   }
