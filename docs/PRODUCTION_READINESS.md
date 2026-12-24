@@ -4,7 +4,7 @@
 - GitHub repository: `LSD9402/shresth-astro-reports-chat`
 - Working branch: `core-engine-integration`
 - Vercel project: preview/staging only. Do not promote to production.
-- Static site and Node API functions are deployed separately by Vercel. No customer database is configured.
+- Static site and Node API functions are deployed separately by Vercel. Latest CI validates 40 unit/integration tests; end-to-end browser smoke test passed exact-time and unknown-time chart flows. No customer database is configured.
 
 ## AI architecture — local NVIDIA GPU
 - The model is intended to run on the owner's local NVIDIA GPU; do not configure a paid model gateway.
@@ -16,7 +16,9 @@
 
 ## Explicitly disabled
 - Payments: `POST /api/payment/qr` returns `503 PAYMENTS_DISABLED`. No QR, collection or entitlement fulfilment.
-- AI chat/report: unavailable until the local NVIDIA endpoint is connected and live generation tests pass.
+- AI chat/report: fail closed and unavailable until the local NVIDIA endpoint is connected and live generation tests pass. The report API requires ten analytical sections, a 1,500-word minimum, and evidence of at least six supplied Graha/sign placements; short or generic outputs are rejected.
+- Report/chat calculate chart facts on the server from original birth details. Browser-supplied chart JSON is not authoritative.
+- Deterministic interpretation evidence is generated for house lordship, graha significations, sign attributes, varga placements, and computed aspects. It is labelled as traditional reference material, not a prediction or score.
 - Persistent accounts, chart/report storage, email, recovery and deletion workflows are not implemented.
 - Search indexing is disabled with `X-Robots-Tag: noindex, nofollow`.
 
@@ -25,9 +27,10 @@
 - [ ] Confirm the exact local NVIDIA GPU, VRAM, quantisation, serving runtime and context limits.
 - [ ] Configure a named Cloudflare Tunnel and Access Service Auth policy; verify unauthenticated requests are rejected.
 - [ ] Configure encrypted Vercel Preview environment variables and test real Qwen chat/report generation, latency, offline handling and timeouts.
-- [ ] Compare at least 30–50 diverse charts with a trusted reference calculator; record differences and accepted tolerances.
-- [ ] Validate Ascendant, historical timezone/DST, ayanamsa, mean node, Navamsa and Vimshottari against reference data.
-- [ ] Have a qualified Jyotish practitioner review all rule definitions, exceptions and cancellation logic.
+- [x] Establish 33 Swiss Ephemeris/Moshier reference fixtures for D1 ayanamsa, Ascendant and nine Graha longitudes across 1925–2050, multiple continents and high latitudes.
+- [ ] Extend reference coverage to at least 50 charts and add independent D2–D60 varga-boundary, Panchanga and retrograde-station validation.
+- [ ] Independently validate every supported Varga boundary, Panchanga observables, Ascendant, historical timezone/DST, ayanamsa, mean node and Vimshottari against a second reference implementation.
+- [ ] Have a qualified Jyotish practitioner review house-lord synthesis, all Yoga/Doṣa definitions, exceptions, cancellations and interpretive rules.
 - [ ] Implement authentication, persistent storage, consent, data minimisation, retention/deletion controls and support contact.
 - [ ] Implement the previously defined plan entitlements in server-side authorization and an auditable usage ledger. Do not change plan access rules during the model-hosting change.
 - [ ] Review and publish privacy notice, terms, consumer disclosures and applicable Indian data-protection obligations.
