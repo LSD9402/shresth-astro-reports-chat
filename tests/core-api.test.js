@@ -5,7 +5,6 @@ const calculate=require('../api/calculate');
 const chat=require('../api/chat');
 const report=require('../api/report');
 const llmStatus=require('../api/llm-status');
-const { calculateChartFromBirthInput }=require('../src/chart-service');
 
 const TEST_BIRTH={name:'API fixture',birthDate:'2000-01-01',birthTime:'12:00',timeAccuracy:'exact',place:'New Delhi',latitude:28.6139,longitude:77.209,utcOffsetMinutes:0};
 
@@ -154,7 +153,7 @@ test('POST /api/chat still invokes Qwen when the optional prompt normaliser fail
         usage:{prompt_tokens:10,completion_tokens:10}
       })};
     };
-    const result=await invoke(chat,'POST',{question:'Explain my Moon placement',birth:TEST_BIRTH,chart:{marker:'INJECTED_BROWSER_CHART'}}});
+    const result=await invoke(chat,'POST',{question:'Explain my Moon placement',birth:TEST_BIRTH,chart:{marker:'INJECTED_BROWSER_CHART'}});
     assert.equal(result.statusCode,200);
     assert.equal(result.body.ok,true);
     assert.match(result.body.answer,/Moon placement/);
