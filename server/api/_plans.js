@@ -3,10 +3,10 @@ const db=require('./_database');
 const {currentUser}=require('./_auth');
 const PLANS=Object.freeze({
  essentials:{id:'essentials',name:'Essentials',pricePaise:14900,priceRupees:149,features:['chart.d1','chart.summary']},
- complete_vedic:{id:'complete_vedic',name:'Complete Vedic',pricePaise:49900,priceRupees:499,features:['chart.d1','chart.full','report.generate','report.download','profiles.save','history.view']},
+ complete_vedic:{id:'complete_vedic',name:'Complete Vedic',pricePaise:49900,priceRupees:499,features:['chart.d1','chart.full','report.generate','report.download','forecast.three_day','profiles.save','history.view']},
  premium_chat:{id:'premium_chat',name:'Premium + Chat',pricePaise:99900,priceRupees:999,features:['chart.d1','chart.full','report.generate','report.download','chat.ask','profiles.save','history.view']}
 });
-const PREVIEW_FEATURES=['chart.d1','chart.full','report.generate','report.download','chat.ask','profiles.save','history.view'];
+const PREVIEW_FEATURES=['chart.d1','chart.full','report.generate','report.download','forecast.three_day','chat.ask','profiles.save','history.view'];
 async function accountEntitlements(req){
  if(!db.isConfigured())return {configured:false,authenticated:false,planId:null,features:[],betaAccess:false};
  const user=await currentUser(req);if(!user)return {configured:true,authenticated:false,planId:null,features:[],betaAccess:false};
