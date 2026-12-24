@@ -55,6 +55,16 @@ async def lifespan(app: FastAPI):
     app.state.model = model
     app.state.tokenizer = tokenizer
     app.state.torch = torch
+    app.state.runtime_info = {
+        'model': MODEL_ID,
+        'runtime': 'AirLLM 4.0.1',
+        'torch': torch.__version__,
+        'cuda': torch.version.cuda,
+        'gpu': torch.cuda.get_device_name(torch.cuda.current_device()),
+        'maxSequenceLength': MAX_SEQ_LEN,
+        'maxOutputTokens': MAX_OUTPUT_TOKENS,
+        'compression': COMPRESSION,
+    }
     app.state.inference_lock = threading.Lock()
     yield
     del app.state.model
@@ -133,8 +143,8 @@ def generate_completion(runtime, tokenizer, torch, lock, messages, max_tokens, t
         return answer, input_tokens, completion_tokens
 
 @app.get("/health")
-async def health():
-    return {"ok": True, "service": "Shresth Astro local Qwen", "modelConfigured": bool(MODEL_PATH)}
+async def health(request: Request):
+    return {"ok": True, "service": "Shresth Astro local Qwen", "modelReady": True, **request.app.state.runtime_info}
 
 @app.get("/v1/models")
 async def models(request: Request):
