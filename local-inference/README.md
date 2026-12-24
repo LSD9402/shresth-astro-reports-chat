@@ -1,58 +1,34 @@
-# Local Qwen 3.8-27B inference service
+# Qwen 3.8-27B on Google Colab
 
-This service adapts the user's local AirLLM 4.0.1 / Qwen 3.8-27B model to the OpenAI-compatible API already consumed by the Shresth Astro Vercel backend. It does not call a hosted inference provider.
+This directory contains the OpenAI-compatible AirLLM inference API used by the Shresth Astro Vercel backend. **Run it in Google Colab, not on a Windows/local PC.** The supported one-run startup is the notebook at colab/Shresth_Qwen_Colab_Runtime.ipynb.
 
-## Requirements
+## Runtime
 
-- NVIDIA GPU with a working CUDA-compatible PyTorch installation.
-- The Qwen 3.8-27B checkpoint and enough local disk for the model/shards.
-- Python 3.10+ (use the version supported by the installed PyTorch/AirLLM wheel).
-- AirLLM 4.0.1 and Transformers 5.8+ for the Qwen3.8 architecture.
+- Platform: Google Colab GPU runtime.
+- Model: Qwen/Qwen3.8-27B.
+- Runtime: AirLLM 4.0.1, 4-bit layer-wise inference.
+- API: FastAPI/Uvicorn, OpenAI-compatible /v1/models and /v1/chat/completions.
+- Network: named Cloudflare Tunnel with an Access Service Auth policy.
+- Vercel: frontend and thin API only; no hosted inference provider.
 
-Install a CUDA-matched PyTorch build first. Then install the service dependencies:
+The notebook checks that Colab has a CUDA GPU, installs the Python dependencies without explicitly replacing Colab's CUDA PyTorch build, launches this server, launches the Cloudflare Tunnel, waits for model readiness, and performs a real public-endpoint inference check.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r local-inference\requirements.txt
-```
+## Existing shard directory
 
-The launcher defaults to the Hugging Face model ID `Qwen/Qwen3.8-27B`, 4-bit AirLLM compression, a 16,384-token context ceiling and a 6,500-token output ceiling. On start, it prompts for an alternate checkpoint path and an optional existing split-shard directory. It generates a strong bearer secret once, saves it to the Git-ignored `local-inference/.env.local`, and displays it once so you can copy it into Vercel Preview's encrypted `QWEN_API_KEY` setting. Do not point `QWEN_MODEL_PATH` at a shard directory unless it also contains the model configuration/tokenizer files expected by Transformers.
+The previous Colab experiment used:
 
-## Start and test locally
+    /content/airllm_qwen38_27b_4bit_shards
 
-Run the launcher; copy the generated bearer secret into Vercel Preview's encrypted `QWEN_API_KEY` setting:
+The notebook uses that path by default. Colab's /content storage is ephemeral across runtime resets. To persist shards across sessions, mount Google Drive in the notebook and set QWEN_SHARDS_PATH to a Drive folder; expect slower model-layer reads from Drive. The original Hugging Face checkpoint and the AirLLM shard directory are distinct: set QWEN_MODEL_PATH to the checkpoint/model ID, not to the shard directory.
 
-```powershell
-.\local-inference\start-windows.ps1
-```
+## API contract
 
-The server binds only to `127.0.0.1:8000`. In another terminal:
+- GET /health: runtime diagnostics after the model has loaded.
+- GET /v1/models: requires bearer authentication and returns shresth-qwen38-27b-q4km.
+- POST /v1/chat/completions: requires bearer authentication, runs one serialized inference request, and returns an OpenAI-compatible completion.
 
-```powershell
-$env:QWEN_API_BASE_URL = "http://127.0.0.1:8000/v1"
-$env:QWEN_API_KEY = "THE_SAME_SECRET_AS_THE_SERVER"
-$env:QWEN_MODEL = "shresth-qwen38-27b-q4km"
-npm run qwen:smoke
-```
+The server binds to 127.0.0.1:8000 inside Colab. Only Cloudflare Tunnel should publish it. Do not expose the port directly or use a public unauthenticated endpoint.
 
-The smoke test checks `/v1/models`, a live chat completion and the complete report-generation contract. It must pass before the tunnel is configured.
+## Colab session lifecycle
 
-## Remote connection
-
-Publish only this loopback service through the named Cloudflare Tunnel configuration in `deploy/cloudflared/config.yml.example`. Protect the hostname with a Cloudflare Access **Service Auth** policy. Keep the same bearer secret in the local server and Vercel Preview's `QWEN_API_KEY`; set the Cloudflare service-token ID and secret in Vercel Preview as well. Do not expose port 8000 directly or use a Quick Tunnel.
-
-Vercel Preview variables:
-
-- `QWEN_API_BASE_URL=https://qwen.<YOUR_DOMAIN>/v1`
-- `QWEN_API_KEY=<same bearer secret as local server>`
-- `QWEN_MODEL=shresth-qwen38-27b-q4km`
-- `QWEN_CF_ACCESS_CLIENT_ID=<Cloudflare service token ID>`
-- `QWEN_CF_ACCESS_CLIENT_SECRET=<Cloudflare service token secret>`
-
-Then redeploy staging and require `/api/llm-status` to return ready before enabling AI features.
-
-## Operational constraints
-
-AirLLM streams model layers from disk and serializes requests through one inference lock. This first server is intentionally single-request-at-a-time; it does not pretend to support concurrent GPU requests. Benchmark VRAM, RAM, disk throughput, first-token latency, tokens/second and the largest report prompt on the actual machine. Reduce context/output ceilings if the GPU cannot sustain the configured limits. Never store secrets in Git or send them in chat.
+Colab is not a permanent server host. If the runtime disconnects, both the model process and tunnel stop. Run the notebook again to reconnect. The Vercel application reports Qwen unavailable rather than substituting canned AI output when the endpoint is offline.
