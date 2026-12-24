@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Payment status · Shresth Astro</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main class="page-wrap" style="max-width:720px;padding-top:12vh">
+<section class="card" style="padding:32px">
+<p class="card-kicker">SHRESTH ASTRO REPORTS &amp; CHAT</p>
+<h1 style="font:500 32px Georgia,serif">Checking your payment</h1>
+<p id="paymentMessage" class="status-line">Your payment provider is returning you to Shresth Astro. The app only activates access after the signed provider callback and server-side status check succeed.</p>
+<a class="button button-red" href="/" style="display:inline-flex;margin-top:18px">Return to Shresth Astro</a>
+</section>
+</main>
+<script>
+(async()=>{
+ const target=document.getElementById('paymentMessage');
+ try{
+  const response=await fetch('/api/payment/orders',{credentials:'same-origin'});
+  const data=await response.json();
+  if(!response.ok){target.textContent='The payment status is not available yet. No access was granted by this return page. Sign in and check your account after the provider callback is processed.';return;}
+  const recent=(data.orders||[]).slice(0,5);
+  const paid=recent.find(item=>item.status==='paid');
+  target.textContent=paid?'Payment verified by the provider. Your '+paid.planId+' access is active.': 'Payment is still pending provider confirmation. Access is not active yet. Check again in a short while from your account.';
+ }catch(_){target.textContent='Payment confirmation could not be checked. No access is granted until the provider callback is verified.';}
+})();
+</script>
+</body>
+</html>

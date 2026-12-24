@@ -1,80 +1,63 @@
 # Shresth Astro Reports & Chat
 
-A chart-calculation and Vedic Jyotisha interpretation application being developed around a Google Colab GPU running Qwen 27B.
+An original Vedic-Jyotisha calculation, reporting and chart-grounded chat product.
 
-## Core architecture
+## Architecture
 
-- **Calculation authority:** `@prisri/jyotish@1.1.15` with Lahiri/Chitrapaksha sidereal positions, mean Rahu/Ketu and whole-sign D1 houses.
-- **Chart structures:** D1, the 20 available divisional charts, house lordship, Graha Drishti, Ashtakavarga, Chalit, special Lagnas, Arudha Padas and Vimshottari periods when returned by the engine.
-- **AI interpretation:** Qwen 3.8-27B runs in the Google Colab GPU runtime using AirLLM 4.0.1. Vercel hosts only the frontend and lightweight API. A named Cloudflare Tunnel and Access Service Auth policy connect Vercel to Colab over HTTPS. No paid inference gateway is part of the intended architecture.
-- **Interpretation boundary:** AI interprets the computed chart payload. It must not recalculate or alter planetary positions, degrees, houses or period dates.
+- Chart computation uses pinned @prisri/jyotish 1.1.15, Lahiri/Chitrapaksha sidereal positions, mean nodes, whole-sign D1 houses, divisional charts, Vimshottari and supporting observables.
+- Reference validation includes 33 committed D1 Swiss Ephemeris/Moshier comparison fixtures with numerical tolerances. This is a bounded validation set, not a universal accuracy guarantee.
+- Interpretation evidence is prepared deterministically on the server. Qwen explains supplied facts only. The model cannot change calculated planets, houses, degrees or Dasha dates.
+- The model runs on Google Colab GPU using AirLLM 4.0.1 and Qwen/Qwen3.8-27B. It does not run on the user's PC or on Vercel. Vercel connects through a named Cloudflare Tunnel protected by Access Service Auth and a separate bearer key. No paid hosted inference service is used.
+- Reports use queued generation, evidence/completeness checks, server-generated PDF and account history when PostgreSQL is configured.
+- Retrieval implements deterministic table-of-contents-aware routing. It is labelled STAIR-style; a trained IBM STAIR generator has not been trained or deployed.
+- Customer systems include PostgreSQL-backed accounts, email verification, password recovery, profiles, chart/report/chat history, entitlements and account export/deletion. PostgreSQL and Resend must be configured before accounts can be used.
+- Payments use UPIPay 1.3.0 for PhonePe PG v2 or Paytm Business. Provider status and exact paid amount must be verified before entitlements are granted. Checkout is disabled until merchant onboarding and credentials are complete.
 
-## Calculation method and accuracy status
+## Product plans
 
-- Lahiri/Chitrapaksha ayanamsa; mean lunar nodes; whole-sign D1 houses.
-- Birth time accepts IANA time zones, including date-specific historical offsets. Nonexistent and ambiguous daylight-saving wall times are rejected instead of guessed. Fixed UTC offset is a fallback.
-- Unknown birth time uses a local-noon placeholder for time-sensitive values and withholds time-dependent Ascendant, house and strength systems. Moon Nakshatra and Dasha are marked provisional.
-- Current regression coverage contains 33 numeric fixtures: three original engine-project reference cases plus 30 additional Swiss Ephemeris 2.10.03 / pyswisseph Moshier cases spanning 1925–2050 and diverse global coordinates. Tests cover Lahiri ayanamsa, Ascendant and nine Graha longitudes to recorded tolerances. This is not a universal accuracy guarantee; divisional-boundary-specific reference coverage and qualified practitioner review remain required.
-- D30 and D60 are highly sensitive to birth-time precision; approximate-time results must be qualified.
+| Plan | Price | Features |
+|---|---:|---|
+| Essentials | ₹149 | D1 placements and chart summary |
+| Complete Vedic | ₹499 | Full chart, report, PDF and saved history |
+| Premium + Chat | ₹999 | Complete Vedic plus Qwen chart Q&A |
 
-See [Calculation model and validation](docs/ALGORITHM.md).
+Prices are fixed server-side. Client-provided amounts are ignored.
 
-## Chart-data integrity
+## Google Colab setup
 
-The browser submits the original birth details to report and chat APIs. Those APIs recalculate the chart on the server for every request; browser-supplied chart JSON is not accepted as authoritative. Qwen receives only the server-computed chart payload. The chart calculation route and report/chat routes share the same validation and time-zone resolver.
+Open colab/Shresth_Qwen_Colab_Runtime.ipynb in Colab, select a GPU runtime, and run the notebook. It verifies CUDA, clones the product branch, installs AirLLM and the API, starts Qwen and the named tunnel together, waits for model readiness, tests the secured public model endpoint, and can test Vercel Preview.
 
-## Report-generation contract
+Use checkpoint Qwen/Qwen3.8-27B and application alias shresth-qwen38-27b-q4km. The alias is not the checkpoint name. The long informal model suffix in the original brief is not treated as an official model identifier.
 
-The report API receives the chart's planetary positions, house lords, divisional charts, aspects, Ashtakavarga, rule-library indicators and Vimshottari timeline.
+Colab runtimes can disconnect. If the notebook stops, the model and tunnel stop too. Restart the notebook to reconnect. No hosted inference fallback is used.
 
-A full AI report must contain all ten required analytical sections and pass a minimum 1,500-word completeness gate with at least 50 substantive words under each required heading. The generation prompt targets 1,800–2,600 words. An incomplete Qwen response is rejected; no canned local summary is presented as an AI report. Long reports use a Colab job queue and short status polls to avoid a single request exceeding Cloudflare's default proxy read timeout; each job is tied to a SHA-256 fingerprint of the server-calculated chart. The `POST /api/report-pdf` endpoint generates a server-side PDF only after recalculating the chart from the original birth input and rechecking report completeness and chart evidence.
+## Environment
 
-The report is currently generated only when the Colab Qwen service is available. Live model quality and end-to-end report generation still require GPU-host testing.
+See .env.example and docs/QWEN_GPU_SETUP.md, docs/ACCOUNT_AND_STORAGE.md, docs/PAYMENTS.md and docs/STAIR_RETRIEVAL.md.
 
-## Google Colab Qwen setup
+Minimum external services:
+1. Private TLS PostgreSQL and DATABASE_URL.
+2. Verified email sender in Resend and RESEND_API_KEY, MAIL_FROM, APP_BASE_URL.
+3. Google Colab GPU runtime, named Cloudflare Tunnel, Access Service Auth policy and Vercel Preview Qwen variables.
+4. PhonePe or Paytm merchant KYC and API credentials before PAYMENTS_ENABLED=true.
 
-The supported model runtime is Google Colab, not a Windows/local-PC host. Open and run the Colab runtime notebook at colab/Shresth_Qwen_Colab_Runtime.ipynb. It checks the GPU, installs the AirLLM adapter dependencies, starts the OpenAI-compatible inference server, starts the named Cloudflare Tunnel, verifies a real model completion through the public endpoint, and checks Vercel staging.
+Keep secrets in encrypted Vercel variables or hidden Colab inputs. Never commit credentials or paste them in chat.
 
-One-time Cloudflare setup and Vercel Preview environment variables are documented in docs/QWEN_GPU_SETUP.md. The Vercel server-side variables are:
-- QWEN_API_BASE_URL=https://qwen.<YOUR_DOMAIN>/v1
-- QWEN_API_KEY=<the same bearer key entered in Colab>
-- QWEN_MODEL=shresth-qwen38-27b-q4km
-- QWEN_CF_ACCESS_CLIENT_ID=<Cloudflare Access service-token ID>
-- QWEN_CF_ACCESS_CLIENT_SECRET=<Cloudflare Access service-token secret>
+## Preview vs production
 
-Keep the Colab runtime connected while using AI chat and reports. A Colab disconnect stops the model and tunnel; rerun the notebook after reconnecting. Do not expose port 8000 directly, use a temporary Quick Tunnel for the stable Vercel endpoint, or add a paid inference provider.
+- Preview can expose the Essentials D1 calculator without a database.
+- Set BETA_ACCESS_ENABLED=true only in Vercel Preview to test full chart/report/chat routes without accounts or persistence. This is a shared, non-persistent beta mode and must not be used for production.
+- With a database configured, account creation requires email verification. Saved profiles, reports, chats and entitlements are account-scoped.
+- Production does not inherit preview beta access. Paid features require an active server-side entitlement.
+- Payments remain disabled until sandbox, signed webhook, provider status, refund and reconciliation tests pass.
+- Do not promote production until calculation boundary testing, practitioner review, security review and real Colab tests pass.
 
-## Existing plan definitions — preserve unchanged
+## Run checks
 
-- **Essentials — ₹149:** Core D1 placements and chart summary.
-- **Complete Vedic — ₹499:** D1, D9, Daśā timeline and report.
-- **Premium + Chat — ₹999:** Complete report and AI Q&A when enabled.
+    npm install
+    npm run check
+    npm test
 
-Checkout, persistent accounts and server-side entitlement enforcement are not active. These plan definitions are product policy and must not be changed during the calculation/model integration.
+## Repository
 
-## Current release status
-
-This repository and Vercel staging deployment are not production-ready. The Colab GPU endpoint is not configured in Vercel, so live AI chat/report generation is unavailable. Persistent accounts, saved charts, report history, customer storage, subscription enforcement and payment processing are not implemented. Payments remain hard-disabled.
-
-Do not advertise calculation accuracy, collect customer payments or onboard paying customers until the production-readiness checklist is satisfied.
-
-## Local development
-
-Requirements: Node.js 20+ and npm 10+.
-
-```bash
-npm install
-npm run check
-npm test
-npm run dev
-```
-
-## Deployment
-
-- GitHub: https://github.com/LSD9402/shresth-astro-reports-chat
-- Working branch: `core-engine-integration`
-- Vercel is for staging/frontend/API only. Do not promote to production or activate payments without approval.
-
-## Intellectual-property boundary
-
-Independent implementation based on broad, publicly visible Vedic astrology product categories. No ClickAstro source, private API, paid report text or branding is copied.
+https://github.com/LSD9402/shresth-astro-reports-chat

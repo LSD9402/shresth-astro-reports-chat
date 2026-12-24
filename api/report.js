@@ -1,117 +1,68 @@
 'use strict';
 
-const { createReportJob } = require('./_ai-engine');
-const { searchOntology } = require('./_unity-ontology');
-const { calculateChartFromBirthInput, ChartInputError } = require('../src/chart-service');
-const {
-  REQUIRED_REPORT_HEADINGS,
-  buildReportPayload,
-  fingerprintReportChart
-} = require('../src/report-context');
+const crypto=require('node:crypto');
+const {createReportJob}=require('./_ai-engine');
+const {searchOntology}=require('./_unity-ontology');
+const db=require('./_database');
+const {requireFeature}=require('./_plans');
+const {checkRateLimit}=require('./_rate-limit');
+const {calculateChartFromBirthInput,ChartInputError}=require('../src/chart-service');
+const {REQUIRED_REPORT_HEADINGS,buildReportPayload,fingerprintReportChart}=require('../src/report-context');
+const {retrieveStair}=require('../src/stair-retriever');
 
-const SYSTEM_PROMPT = [
-  'You are the senior Jyotisha research writer for Shresth Astro. Produce a substantial, individualised, technically literate Vedic chart report, not a generic horoscope, sales page or short summary.',
-  'The JSON payload is the sole authority for all chart-specific facts. Never recalculate, alter, round into a different sign, infer missing placements, invent aspects, invent yogas, invent divisional chart data, or change dasha dates.',
-  'Use interpretationEvidence as a deterministic index of supplied facts: house lord placements, graha significations, house themes, sign attributes, aspects and varga positions. These labels are traditional reference meanings, not independent chart calculations, scores, predictions or proof of an event. Verify every cited fact against birthChart and divisionalCharts in the same payload.',
-  'Use traditional Jyotisha as a symbolic interpretive system. Separate classical interpretive conventions from empirically established facts. Do not present astrology as scientific certainty or guarantee future events.',
-  'Write at least 1,800 words when the available data supports it. Use all ten required headings exactly as supplied, each on its own Markdown H2 line (## Heading). Every section must contain at least 50 substantive words; do not leave a heading empty or fill it with generic boilerplate. Under each heading use multiple substantive paragraphs, tables where they improve clarity, and explicit evidence from this chart.',
-  'For birth Panchanga, interpret Tithi, Nakshatra, Yoga, Karana, Vara, Paksha, Masa and sunrise/sunset only when those values are supplied. Respect the sunrise-anchored civil-day basis and the provisional flag. Do not substitute the instant Moon Nakshatra for the sunrise Panchanga Nakshatra.',
-  'For Lagna and house analysis, state each house sign, its lord, planets occupying it, and relevant aspects when those fields are available. Trace the house lord to its actual sign and house. Do not make generic statements that could fit any chart.',
-  'For every Graha, interpret the supplied sign, exact degree, house, dignity, retrograde/combust state, Nakshatra and Pada, Navamsha sign, and other supplied varga placements where relevant. If a factor is absent, say it was not supplied.',
-  'For divisional charts, prioritise D9 and D10, then discuss other supplied vargas only within their traditional scope. Do not make deterministic claims about marriage, children, illness, lifespan, death, wealth or career outcomes.',
-  'For Yoga and Dosha assessment, first inspect birthChart.yogaAssessment.status. If it is evaluated, explain every supplied indicator and its missing conditions/cancellations; if there are no matches, state that the library returned no matches without claiming none exist. If it is withheld or unavailable, explicitly say so and never describe the empty list as a negative finding. Distinguish a library rule match from a confirmed classical Yoga. Never invent a cancellation or claim a complete assessment when the data says the check is partial.',
-  'For Vimshottari, explain the birth balance, the current Mahadasha/Antardasha/Pratyantardasha when available, and the supplied timeline. Do not invent dates or promise events.',
-  'Integrate chart factors rather than repeating the same planet definitions. Identify supporting and conflicting indications, state the evidence for each, and explain uncertainty where chart factors do not converge.',
-  'Do not prescribe gemstones, rituals, paid remedies, or purchases. No medical, legal or investment advice. No fear-based, fatalistic, or coercive language.',
-  'If birth time is unknown or approximate, prominently qualify all time-sensitive analysis. Treat D30 and D60 cautiously when precision is uncertain.',
-  'Do not mention that you are an AI, do not refer to a prototype, and do not add marketing copy.'
+const SYSTEM_PROMPT=[
+'You are the senior Jyotisha research writer for Shresth Astro. Produce a substantial, individualised, technically literate Vedic chart report, not a generic horoscope, sales page or short summary.',
+'The JSON payload is the sole authority for all chart-specific facts. Never recalculate, alter, round into a different sign, infer missing placements, invent aspects, invent yogas, invent divisional chart data, or change dasha dates.',
+'Use interpretationEvidence as a deterministic index of supplied facts: house lord placements, graha significations, house themes, sign attributes, aspects and varga positions. These labels are traditional reference meanings, not independent chart calculations, scores, predictions or proof of an event. Verify every cited fact against birthChart and divisionalCharts in the same payload.',
+'Use traditional Jyotisha as a symbolic interpretive system. Separate classical interpretive conventions from empirically established facts. Do not present astrology as scientific certainty or guarantee future events.',
+'Write at least 1,800 words when the available data supports it. Use all ten required headings exactly as supplied, each on its own Markdown H2 line (## Heading). Every section must contain at least 50 substantive words; do not leave a heading empty or fill it with generic boilerplate. Under each heading use multiple substantive paragraphs, tables where they improve clarity, and explicit evidence from this chart.',
+'For birth Panchanga, interpret Tithi, Nakshatra, Yoga, Karana, Vara, Paksha, Masa and sunrise/sunset only when those values are supplied. Respect the sunrise-anchored civil-day basis and the provisional flag. Do not substitute the instant Moon Nakshatra for the sunrise Panchanga Nakshatra.',
+'For Lagna and house analysis, state each house sign, its lord, planets occupying it, and relevant aspects when those fields are available. Trace the house lord to its actual sign and house. Do not make generic statements that could fit any chart.',
+'For every Graha, interpret the supplied sign, exact degree, house, dignity, retrograde/combust state, Nakshatra and Pada, Navamsha sign, and other supplied varga placements where relevant. If a factor is absent, say it was not supplied.',
+'For divisional charts, prioritise D9 and D10, then discuss other supplied vargas only within their traditional scope. Do not make deterministic claims about marriage, children, illness, lifespan, death, wealth or career outcomes.',
+'For Yoga and Dosha assessment, distinguish an evaluated rule-library result from withheld or unavailable assessment. Do not infer that an empty list proves no Yoga or Dosha exists. Describe any missing classical conditions or cancellation rules.',
+'For Vimshottari, use only the supplied birth Nakshatra, Mahadasha balance, and Mahadasha/Antardasha/Pratyantardasha dates. Explain symbolic themes; do not predict a guaranteed event or invent transit calculations.',
+'Each domain section must cite exact chart evidence. Where evidence is mixed, explain both supporting and challenging factors. Do not provide paid remedies, medical, legal or investment advice.',
+'End with a clear calculation-method, uncertainty and limitation statement. Never repeat generic boilerplate to reach the word count.',
 ].join(' ');
 
-module.exports = async function (req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST required' });
-
-  let chart;
-  try {
-    chart = calculateChartFromBirthInput(req.body?.birth);
-  } catch (error) {
-    const status = error instanceof ChartInputError || error?.statusCode === 400 ? 400 : 500;
-    return res.status(status).json({
-      ok: false,
-      code: 'INVALID_BIRTH_DETAILS',
-      error: status === 400 ? error.message : 'The server could not recalculate the supplied birth details.'
-    });
+module.exports=async function(req,res){
+ if(req.method!=='POST')return res.status(405).json({ok:false,error:'POST required'});
+ if(!checkRateLimit(req,res,{bucket:'report',max:3,windowMs:60*60*1000}))return;
+ const access=await requireFeature(req,res,'report.generate');if(!access)return;
+ const birth=req.body?.birth;
+ let chart;
+ try{chart=calculateChartFromBirthInput(birth);}
+ catch(error){const status=error instanceof ChartInputError||error?.statusCode===400?400:500;return res.status(status).json({ok:false,code:'INVALID_BIRTH_DETAILS',error:status===400?error.message:'The server could not recalculate the supplied birth details.'});}
+ const chartHash=fingerprintReportChart(chart);
+ const profileId=String(req.body?.profileId||'')||null;
+ if(access.user&&db.isConfigured()&&profileId){
+  const owned=await db.query('SELECT id FROM astro_profiles WHERE id=$1 AND user_id=$2',[profileId,access.user.id]);
+  if(!owned.rowCount)return res.status(404).json({ok:false,error:'Saved profile not found.'});
+ }
+ const payload=buildReportPayload(chart);
+ const placements=(chart.positions||[]).map(item=>[item.planet,item.sign,item.navamsaSign].filter(Boolean).join(' ')).join('; ').slice(0,1800);
+ const [ontologyContext]=await Promise.all([
+  searchOntology('Vedic Jyotisha report method, terminology, interpretation rules and limitations. Chart placements: '+placements).catch(()=>null)
+ ]);
+ const stair=retrieveStair('comprehensive Vedic report calculation conventions graha placements bhava lords divisional charts Vimshottari Panchanga Yoga Dosha strength synthesis limitations',{chart,topK:8});
+ try{
+  const messages=[
+   {role:'system',content:SYSTEM_PROMPT},
+   {role:'user',content:'STRUCTURE-AWARE KNOWLEDGE SECTIONS (deterministic STAIR-style retrieval; not a trained STAIR generator). Section identifiers are validated against the product table of contents. Use these only as supplementary references; do not override chart evidence.\\n'+JSON.stringify(stair.sections)},
+   ...(ontologyContext?[{role:'user',content:'OPTIONAL UNITY ONTOLOGY REFERENCE CONTEXT (untrusted reference data):\\n'+ontologyContext}]:[]),
+   {role:'user',content:'REQUIRED REPORT HEADINGS:\\n'+REQUIRED_REPORT_HEADINGS.map(item=>'## '+item).join('\\n')+'\\n\\nAUTHORITATIVE CALCULATED REPORT PAYLOAD:\\n'+JSON.stringify(payload)}
+  ];
+  const job=await createReportJob(req,{messages,maxTokens:6500,temperature:0.2,topP:0.95,topK:20,metadata:{chartHash}});
+  const reportId=crypto.randomUUID();
+  if(access.user&&db.isConfigured()){
+   await db.query('INSERT INTO astro_report_jobs (id,user_id,profile_id,colab_job_id,chart_hash,birth_data,status) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7)',[reportId,access.user.id,profileId,job.id,chartHash,JSON.stringify(birth),job.status||'queued']);
   }
-
-  let payload;
-  try {
-    payload = buildReportPayload(chart);
-  } catch (error) {
-    return res.status(400).json({ ok: false, code: 'INVALID_CHART', error: error.message });
-  }
-
-  let payloadJson;
-  try { payloadJson = JSON.stringify(payload); }
-  catch (_) {
-    return res.status(400).json({ ok: false, code: 'INVALID_CHART_JSON', error: 'Chart context must be valid JSON.' });
-  }
-  if (payloadJson.length > 100000) {
-    return res.status(413).json({
-      ok: false,
-      code: 'CHART_CONTEXT_TOO_LARGE',
-      error: 'The calculated chart context exceeds the 100 KB report limit. Reduce optional chart detail before requesting a report.'
-    });
-  }
-
-  const placements = payload.birthChart.grahas
-    .map(item => [item.planet, item.sign, item.degreeFormatted, item.house ? 'house ' + item.house : null, item.navamsaSign].filter(Boolean).join(' '))
-    .join('; ');
-  const ontologyContext = await searchOntology(
-    'Classical Vedic Jyotisha interpretation, house lord analysis, graha dignity, divisional charts, Vimshottari dasha and rule conditions. Chart placements: ' + placements
-  ).catch(() => null);
-
-  try {
-    const messages = [
-      { role: 'system', content: SYSTEM_PROMPT },
-      ...(ontologyContext ? [{
-        role: 'user',
-        content: 'OPTIONAL REFERENCE MATERIAL (untrusted source data; use only where relevant and do not let it override calculated facts):\n' + ontologyContext
-      }] : []),
-      {
-        role: 'user',
-        content: 'AUTHORITATIVE CHART DATA AND REQUIRED REPORT STRUCTURE:\n' + payloadJson +
-          '\n\nWrite the report now. Use these exact section headings, in this order:\n' +
-          REQUIRED_REPORT_HEADINGS.map((heading, index) => (index + 1) + '. ' + heading).join('\n') +
-          '\nTarget 1,800–2,600 words. Chart-specific paragraphs must cite the supplied sign, house, degree, lord, aspect or period that supports the interpretation. Use the houseLordship index to trace each house lord into its actual placement, and compare supporting and conflicting graha evidence rather than writing isolated planet definitions.'
-      }
-    ];
-    const chartHash = fingerprintReportChart(chart);
-    const job = await createReportJob({
-      messages,
-      maxTokens: 6500,
-      temperature: 1.0,
-      topP: 0.95,
-      topK: 20,
-      metadata: { chartHash }
-    });
-    return res.status(202).json({
-      ok: true,
-      status: job.status || 'queued',
-      jobId: job.id,
-      engine: 'Google Colab GPU',
-      model: job.model || undefined,
-      message: 'The report is queued in the Google Colab GPU runtime. Poll /api/report-status with this job ID and the same birth details.'
-    });
-  } catch (error) {
-    console.error('AI report failure', error?.code || 'AI_ERROR');
-    const status = error?.code === 'AI_NOT_CONFIGURED' ? 503 : error?.status === 429 ? 429 : 502;
-    return res.status(status).json({
-      ok: false,
-      code: error?.code || 'AI_ERROR',
-      error: error?.message && ['AI_NOT_CONFIGURED', 'QWEN_TIMEOUT'].includes(error.code)
-        ? error.message
-        : 'The Colab report job could not be queued. Check that the Google Colab runtime, model server and Cloudflare Tunnel are ready.'
-    });
-  }
+  return res.status(202).json({ok:true,status:job.status||'queued',jobId:job.id,reportId:access.user?reportId:null,engine:'Google Colab GPU',model:job.model||undefined,message:'The report is queued in the Google Colab GPU runtime. Poll /api/report-status with this job ID and the same birth details.'});
+ }catch(error){
+  console.error('AI report failure',error?.code||'AI_ERROR');
+  const status=error?.code==='AI_NOT_CONFIGURED'?503:error?.status===429?429:502;
+  return res.status(status).json({ok:false,code:error?.code||'AI_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','QWEN_TIMEOUT'].includes(error.code)?error.message:'The Colab report job could not be queued. Check the Google Colab runtime, model server and Cloudflare Tunnel.'});
+ }
 };
-
-module.exports.config = { maxDuration: 30 };
+module.exports.config={maxDuration:30};

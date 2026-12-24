@@ -1,22 +1,40 @@
-# Payments and plan entitlements
+# UPIPay payment integration
 
-Payments are hard-disabled. The API endpoint `POST /api/payment/qr` returns `503 PAYMENTS_DISABLED`. No QR code is generated, no money is collected and no entitlement is created.
+## Merchant configuration
 
-The product plan definitions remain unchanged:
-- Essentials — ₹149.
-- Complete Vedic — ₹499.
-- Premium + Chat — ₹999.
+The application uses UPIPay 1.3.0. For new integrations, PhonePe PG v2 is the selected provider. Paytm Business is supported as an alternative.
 
-These prices do not imply that checkout or customer entitlement enforcement is operational.
+PhonePe PG v2:
+- UPIPAY_PROVIDER=phonepe-v2
+- PAYMENT_ENV=sandbox
+- PHONEPE_CLIENT_ID
+- PHONEPE_CLIENT_SECRET
+- PHONEPE_CLIENT_VERSION=1
+- PHONEPE_WEBHOOK_USERNAME
+- PHONEPE_WEBHOOK_PASSWORD
 
-Before payment activation, implement and test:
-1. Merchant onboarding with a supported PSP (PhonePe Business, Paytm Business or another approved provider).
-2. Database-backed orders with immutable order IDs, expected amount and customer reference.
-3. Signed webhook verification, replay protection and amount/order matching.
-4. Idempotent payment state transitions and auditable event history.
-5. Entitlement fulfilment only after verified payment confirmation.
-6. Refunds, cancellations, disputes and reconciliation.
-7. Server-side enforcement of the existing tier access rules.
-8. Customer receipts, support and privacy/deletion workflows.
+Paytm:
+- UPIPAY_PROVIDER=paytm
+- PAYMENT_ENV=sandbox
+- PAYTM_MERCHANT_ID
+- PAYTM_MERCHANT_KEY
+- PAYTM_WEBSITE=WEBSTAGING
 
-Do not trust browser redirects, QR scans, screenshots or client-supplied payment status. Keep merchant secrets on the server. Payment activation and production release require explicit approval.
+Common settings:
+- PAYMENTS_ENABLED=true, only after sandbox acceptance
+- APP_BASE_URL=https://your-preview-domain
+
+## Payment controls
+
+- Plan prices come from the server catalogue. Client-supplied amounts are ignored.
+- An order is recorded before the provider checkout session is created.
+- Webhook signatures are verified using the raw provider body and authorization data.
+- The server loads the stored order and calls the provider status API. It confirms the exact amount in paise before creating an entitlement.
+- Order transaction IDs and one-entitlement-per-order constraints prevent duplicate fulfilment.
+- A signed browser redirect is not payment proof.
+- QR-only UPI transfers cannot automatically grant an entitlement because they do not provide verified payment status.
+- Only an administrator email listed in PAYMENT_ADMIN_EMAILS can initiate a refund. A partial refund does not revoke an entitlement; a fully successful refund does.
+
+## Not activated
+
+The current Vercel project has no payment credentials and no database variables. Keep PAYMENTS_ENABLED absent or false until merchant KYC, sandbox orders, signed callbacks, provider status checks, idempotency, refunds and reconciliation have passed. Do not collect customer payments in the current beta.

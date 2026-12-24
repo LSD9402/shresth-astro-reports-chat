@@ -4,6 +4,11 @@ let chartData = null;
 let birthInput = null;
 let chatHistory = [];
 let reportMarkdown = '';
+let currentUser=null;
+let activeProfileId=null;
+let activeReportId=null;
+let chatConversationId=null;
+let authMode='sign-in';
 const $ = (id) => document.getElementById(id);
 const SIGN_NAMES = ['Mesha','Vrishabha','Mithuna','Karka','Simha','Kanya','Tula','Vrischika','Dhanu','Makara','Kumbha','Meena'];
 const SHORT_PLANETS = {Sun:'Su',Moon:'Mo',Mars:'Ma',Mercury:'Me',Jupiter:'Ju',Venus:'Ve',Saturn:'Sa',Rahu:'Ra',Ketu:'Ke'};
@@ -200,6 +205,9 @@ function renderAshtakavarga(chart) {
 }
 function renderChart(chart) {
   reportMarkdown = '';
+  activeReportId=null;
+  if($('saveProfile'))$('saveProfile').disabled=!currentUser;
+  if($('saveChart'))$('saveChart').disabled=!currentUser;
   $('downloadPdf').disabled = true;
   $('resultTitle').textContent=(chart.profile.name||'Birth chart')+' · Birth chart';
   $('resultMeta').textContent=[chart.profile.birthDate,chart.profile.birthTime,chart.profile.place].filter(Boolean).join(' · ')+' · '+chart.calculation.ayanamsa+' · '+chart.calculation.houseSystem;
@@ -209,8 +217,9 @@ function renderChart(chart) {
   $('moonNak').textContent='Moon placement';
   $('nakValue').textContent=chart.moon.nakshatra;
   $('nakPada').textContent='Pada '+chart.moon.pada+' · '+chart.moon.nakshatraLord+' lord';
-  $('dashaValue').textContent=chart.dasha.birthMahadashaLord;
-  $('dashaBalance').textContent=Number(chart.dasha.balanceAtBirthYears).toFixed(2)+' years balance at birth';
+  const dashaAvailable=Boolean(chart.dasha && !chart.dasha.accessRestricted && chart.dasha.birthMahadashaLord);
+  $('dashaValue').textContent=dashaAvailable?chart.dasha.birthMahadashaLord:'Upgrade required';
+  $('dashaBalance').textContent=dashaAvailable&&Number.isFinite(Number(chart.dasha.balanceAtBirthYears))?Number(chart.dasha.balanceAtBirthYears).toFixed(2)+' years balance at birth':'Included in Complete Vedic';
   $('positions').innerHTML=chart.positions.map(p=>
     '<tr><td>'+safe(p.planet)+'</td><td>'+safe(p.sign)+'</td><td>'+safe(p.degreeFormatted)+'</td><td>'+(p.house?'<span class="house-pill">H'+p.house+'</span>':'—')+'</td><td>'+safe(p.navamsaSign)+'</td></tr>'
   ).join('');
@@ -240,7 +249,7 @@ async function makeReport() {
       throw new Error(llm.message||llm.error||'The configured Qwen on Colab model is not ready.');
     }
 
-    const queued=await postJson('/api/report',{birth:birthInput});
+    const queued=await postJson('/api/report',{birth:birthInput,profileId:activeProfileId});
     if(!queued.jobId)throw new Error('The report service did not return a job ID.');
     const startedAt=Date.now();
     const maxWaitMs=15*60*1000;
@@ -279,6 +288,7 @@ async function makeReport() {
       throw new Error('Report polling reached the 15-minute limit. The Colab job may still be running. Check the Colab runtime before starting another report.');
     }
     reportMarkdown = data.report;
+    activeReportId=data.reportId||null;
     output.innerHTML=renderMarkdown(data.report);
     output.classList.remove('hidden');
     $('downloadPdf').disabled = false;
@@ -310,7 +320,7 @@ async function downloadPdfFile() {
     const response = await fetch('/api/report-pdf', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ birth: birthInput, report: reportMarkdown })
+      body: JSON.stringify({ birth: birthInput, reportId: activeReportId, report: activeReportId ? undefined : reportMarkdown })
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({ error: 'The PDF export service returned an unreadable response.' }));
@@ -342,9 +352,10 @@ async function sendChat(event) {
   if(!chartData){answer.textContent='Calculate a chart first.';return;}
   answer.textContent='Sending to Qwen on Colab…';button.disabled=true;
   try{
-    const data=await postJson('/api/chat',{question,birth:birthInput,history:chatHistory});
+    const data=await postJson('/api/chat',{question,birth:birthInput,history:chatHistory,conversationId:chatConversationId,profileId:activeProfileId});
     if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('Qwen returned an empty answer.');
     answer.textContent=data.answer;
+    chatConversationId=data.conversationId||chatConversationId;
     chatHistory.push({role:'user',content:question},{role:'assistant',content:data.answer});
     $('aiBadge').textContent='Qwen connected';
   }catch(error){
@@ -416,3 +427,101 @@ document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('c
   const target=$(link.getAttribute('href').slice(1));
   if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
 }));
+
+
+async function refreshAccount(){
+ const panel=$('accountPanel'),button=$('accountButton');
+ try{
+  const response=await fetch('/api/auth',{credentials:'same-origin'}),data=await response.json().catch(()=>({}));
+  if(response.ok&&data.authenticated&&data.user){
+   currentUser=data.user;button.textContent='My account';$('accountSummary').textContent=currentUser.displayName+' · '+currentUser.email;
+   $('signOut').disabled=false;$('exportAccount').disabled=false;$('deleteAccount').disabled=false;panel.classList.remove('hidden');await loadAccountData();
+  }else{currentUser=null;button.textContent=response.status===503?'Accounts offline':'Sign in';panel.classList.add('hidden');$('signOut').disabled=true;$('exportAccount').disabled=true;$('deleteAccount').disabled=true;}
+ }catch(_){currentUser=null;button.textContent='Sign in';panel.classList.add('hidden');}
+ updateCheckoutStatus();
+}
+async function loadAccountData(){
+ if(!currentUser)return;
+ try{
+  const data=await (await fetch('/api/account',{credentials:'same-origin'})).json();if(!data.ok)throw new Error(data.error||'Account data unavailable.');
+  const profiles=data.profiles||[];
+  $('profileList').innerHTML=profiles.length?profiles.map(p=>'<div class="account-list-item"><div><strong>'+safe(p.name)+'</strong><small>'+safe(p.birthData?.birthDate||'Birth date not supplied')+'</small></div><button class="text-button" type="button" data-load-profile="'+safe(p.id)+'">Load</button></div>').join(''):'<p class="empty-note">No saved profiles yet.</p>';
+  const events=[...(data.charts||[]).map(x=>({kind:'Chart',date:x.created_at,detail:x.birthData?.name||'Saved chart'})),...(data.reports||[]).map(x=>({kind:'Report · '+x.status,date:x.created_at,detail:'Saved report'})),...(data.orders||[]).map(x=>({kind:'Order · '+x.status,date:x.created_at,detail:x.planId+' · ₹'+(Number(x.amountPaise||0)/100).toFixed(0)}))].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,12);
+  $('historyList').innerHTML=events.length?events.map(x=>'<div class="account-list-item"><div><strong>'+safe(x.kind)+'</strong><small>'+safe(x.detail)+' · '+safe(x.date?new Date(x.date).toLocaleString():'')+'</small></div></div>').join(''):'<p class="empty-note">No saved charts, reports or orders yet.</p>';
+  document.querySelectorAll('[data-load-profile]').forEach(btn=>btn.addEventListener('click',()=>loadProfile(btn.dataset.loadProfile,profiles)));
+ }catch(error){$('profileList').textContent=error.message;$('historyList').textContent='History is unavailable.';}
+}
+function loadProfile(id,profiles){
+ const p=profiles.find(x=>x.id===id);if(!p)return;const b=p.birthData||{};
+ const fields={name:'name',birthDate:'birthDate',birthTime:'birthTime',place:'place',latitude:'latitude',longitude:'longitude',timeZone:'timeZone',timeAccuracy:'accuracy'};
+ for(const [source,target] of Object.entries(fields))if($(target))$(target).value=b[source]??'';
+ $('offset').value=String(b.utcOffsetMinutes??330);$('accuracy').dispatchEvent(new Event('change'));activeProfileId=p.id;
+ $('birth').scrollIntoView({behavior:'smooth'});setStatus($('formStatus'),'Loaded saved profile "'+p.name+'". Review its details and calculate again.');
+}
+function openAuth(mode){
+ authMode=mode||'sign-in';$('authTitle').textContent=authMode==='sign-up'?'Create an account':'Sign in';
+ $('authIntro').textContent=authMode==='sign-up'?'Verify your email address to activate the account.':'Sign in to save birth profiles and access your history.';
+ $('displayNameField').classList.toggle('hidden',authMode!=='sign-up');$('authPassword').autocomplete=authMode==='sign-up'?'new-password':'current-password';
+ $('authSubmit').textContent=authMode==='sign-up'?'Create account':'Sign in';$('toggleAuthMode').textContent=authMode==='sign-up'?'I already have an account':'Create account';
+ $('forgotPassword').classList.toggle('hidden',authMode==='sign-up');$('authStatus').textContent='Account services require configured PostgreSQL and email delivery.';$('authDialog').showModal();
+}
+async function saveProfile(){
+ if(!currentUser||!birthInput){openAuth('sign-in');return;}
+ try{const d=await postJson('/api/profiles',{...birthInput,name:String(birthInput.name||'Birth profile')});activeProfileId=d.profile.id;setStatus($('formStatus'),'Birth profile saved to your account.','is-success');await loadAccountData();}
+ catch(e){setStatus($('formStatus'),e.message,'is-error');}
+}
+async function saveChart(){
+ if(!currentUser||!birthInput){openAuth('sign-in');return;}
+ try{const d=await postJson('/api/save-chart',{birth:birthInput,profileId:activeProfileId});setStatus($('formStatus'),d.message||'Chart saved.','is-success');await loadAccountData();}
+ catch(e){setStatus($('formStatus'),e.message,'is-error');}
+}
+async function exportAccount(){
+ try{const r=await fetch('/api/account',{credentials:'same-origin'}),d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Account export failed.');
+ const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='shresth-astro-account-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ catch(e){$('accountSummary').textContent=e.message;}
+}
+async function deleteAccount(){
+ const password=window.prompt('Enter your current password to permanently delete this account and all linked records.');if(password===null)return;
+ try{const r=await fetch('/api/account',{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({password})}),d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Account deletion failed.');
+ currentUser=null;activeProfileId=null;await refreshAccount();$('accountSummary').textContent='Your account and linked records were deleted.';}
+ catch(e){$('accountSummary').textContent=e.message;}
+}
+async function requestPasswordReset(){
+ const email=$('authEmail').value.trim();if(!email){$('authStatus').textContent='Enter your email address first.';return;}
+ try{const d=await postJson('/api/auth/recovery',{action:'request-reset',email});$('authStatus').textContent=d.message;}
+ catch(e){$('authStatus').textContent=e.message;}
+}
+async function updateCheckoutStatus(){
+ const node=$('checkoutStatus');if(!node)return;
+ try{const d=await (await fetch('/api/system-status')).json(),ready=Boolean(d.checks?.payments?.enabled);
+ node.textContent=ready?'Payment provider ready. Select a plan to continue.':'Checkout is disabled until PostgreSQL and approved payment-provider credentials are connected.';
+ document.querySelectorAll('[data-plan]').forEach(b=>b.disabled=!ready);}
+ catch(_){node.textContent='Payment configuration could not be checked.';document.querySelectorAll('[data-plan]').forEach(b=>b.disabled=true);}
+}
+async function checkoutPlan(plan){
+ if(!currentUser){openAuth('sign-in');$('checkoutStatus').textContent='Sign in before checkout.';return;}
+ const phone=String($('checkoutPhone').value||'').replace(/\\D/g,'');
+ try{const d=await postJson('/api/payment/create',{planId:plan,phone});window.location.assign(d.paymentUrl);}
+ catch(e){$('checkoutStatus').textContent=e.message;}
+}
+
+$('accountButton')?.addEventListener('click',()=>currentUser?$('accountPanel').scrollIntoView({behavior:'smooth'}):openAuth('sign-in'));
+$('closeAuth')?.addEventListener('click',()=>$('authDialog').close());
+$('toggleAuthMode')?.addEventListener('click',()=>openAuth(authMode==='sign-in'?'sign-up':'sign-in'));
+$('forgotPassword')?.addEventListener('click',requestPasswordReset);
+$('authForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();const b=$('authSubmit');b.disabled=true;
+ try{
+  const action=authMode==='sign-up'?'sign-up':'sign-in';
+  const d=await postJson('/api/auth',{action,email:$('authEmail').value.trim(),password:$('authPassword').value,displayName:$('authDisplayName').value.trim()});
+  if(d.verificationRequired){$('authStatus').textContent='Account created. Check your inbox and verify your email before signing in.';return;}
+  currentUser=d.user;$('authDialog').close();await refreshAccount();
+ }catch(e){$('authStatus').textContent=e.message;}finally{b.disabled=false;}
+});
+$('signOut')?.addEventListener('click',async()=>{try{await fetch('/api/auth',{method:'DELETE'});}finally{currentUser=null;await refreshAccount();}});
+$('saveProfile')?.addEventListener('click',saveProfile);
+$('saveChart')?.addEventListener('click',saveChart);
+$('exportAccount')?.addEventListener('click',exportAccount);
+$('deleteAccount')?.addEventListener('click',deleteAccount);
+document.querySelectorAll('[data-plan]').forEach(b=>b.addEventListener('click',()=>checkoutPlan(b.dataset.plan)));
+refreshAccount();

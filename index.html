@@ -21,9 +21,16 @@
       <a href="#ask">Ask Astro</a>
       <a href="#plans">Plans</a>
     </nav>
-    <a class="header-cta" href="#birth">Create my chart <span>↗</span></a>
+    <div class="header-actions"><button id="accountButton" class="header-cta" type="button">Sign in</button><a class="header-cta" href="#birth">Create my chart <span>↗</span></a></div>
   </header>
 
+  <section id="accountPanel" class="page-wrap account-panel hidden">
+    <div class="account-panel-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR WORKSPACE</div><h2>Account & saved charts</h2><p id="accountSummary" class="result-meta">Sign in to save profiles, charts and reports.</p></div>
+      <div class="account-panel-actions"><button id="exportAccount" class="button button-outline" type="button" disabled>Export my data</button><button id="signOut" class="button button-outline" type="button" disabled>Sign out</button></div></div>
+    <div class="account-grid"><article class="card account-card"><div class="card-heading"><div><span class="card-kicker">BIRTH PROFILES</span><h3>Saved people</h3></div></div><div id="profileList" class="account-list"></div></article>
+      <article class="card account-card"><div class="card-heading"><div><span class="card-kicker">RECENT ACTIVITY</span><h3>Charts, reports & orders</h3></div></div><div id="historyList" class="account-list"></div></article></div>
+    <div class="account-danger"><span>Export your records or permanently delete your account and linked data.</span><button id="deleteAccount" class="text-button danger-text" type="button" disabled>Delete account</button></div>
+  </section>
   <main>
     <section class="hero page-wrap">
       <div class="hero-copy">
@@ -83,7 +90,7 @@
     <section id="results" class="page-wrap results-section hidden">
       <div class="section-heading result-heading">
         <div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR CHART IS READY</div><h2 id="resultTitle">Birth chart overview</h2><p id="resultMeta" class="result-meta"></p></div>
-        <div class="result-actions"><button class="button button-outline" id="printReport" type="button">Print / Save PDF</button><button class="button button-outline" id="downloadChart" type="button">Download chart data</button></div>
+        <div class="result-actions"><button class="button button-outline" id="saveProfile" type="button" disabled>Save birth profile</button><button class="button button-outline" id="saveChart" type="button" disabled>Save chart</button><button class="button button-outline" id="printReport" type="button">Print / Save PDF</button><button class="button button-outline" id="downloadChart" type="button">Download chart data</button></div>
       </div>
       <div class="summary-grid" id="summaryGrid">
         <article class="summary-card"><span>ASCENDANT · LAGNA</span><strong id="lagnaValue">—</strong><small id="lagnaDegree">Rising sign</small></article>
@@ -163,10 +170,20 @@
         <article class="plan-card plan-featured"><span class="plan-number">02 · COMPLETE</span><h3>Complete Vedic</h3><p>Deeper chart overview</p><strong>₹499</strong><small>D1, D9, daśā timeline and report</small><span class="tiny-label">Beta proposal</span></article>
         <article class="plan-card"><span class="plan-number">03</span><h3>Premium + Chat</h3><p>Personal chart Q&amp;A</p><strong>₹999</strong><small>Complete report and AI Q&amp;A when enabled</small><span class="tiny-label">Beta proposal</span></article>
       </div>
-      <div class="payment-box card"><div><span class="card-kicker">CHECKOUT NOT ENABLED</span><h3>Paid reports are not available in this beta</h3><p>Prices are indicative product proposals only. No UPI QR is shown, no payment can be submitted, and no paid entitlement is created.</p></div></div>
+      <div class="payment-box card"><div><span class="card-kicker">SECURE CHECKOUT</span><h3>Choose a plan</h3><p>Checkout is disabled until PostgreSQL and verified payment-provider credentials are connected. Prices are fixed by the server.</p></div>
+<div class="checkout-controls"><label class="field"><span>Mobile number for payment</span><input id="checkoutPhone" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10-digit Indian mobile number"></label>
+<div class="plan-buttons"><button class="button button-outline" data-plan="essentials" type="button" disabled>Essentials · ₹149</button><button class="button button-outline" data-plan="complete_vedic" type="button" disabled>Complete Vedic · ₹499</button><button class="button button-outline" data-plan="premium_chat" type="button" disabled>Premium + Chat · ₹999</button></div><p id="checkoutStatus" class="status-line">Checking payment configuration…</p></div></div>
    </section>
   </main>
 
+  <dialog id="authDialog" class="auth-dialog"><div class="auth-dialog-card"><button id="closeAuth" class="dialog-close" type="button">×</button>
+<div class="eyebrow"><span class="eyebrow-line"></span> SHRESTH ASTRO ACCOUNT</div><h2 id="authTitle">Sign in</h2><p id="authIntro" class="auth-intro">Sign in to save birth profiles and access your history.</p>
+<form id="authForm" class="auth-form"><label id="displayNameField" class="field hidden"><span>Display name</span><input id="authDisplayName" maxlength="100" autocomplete="name"></label>
+<label class="field"><span>Email address</span><input id="authEmail" type="email" maxlength="254" autocomplete="email" required></label>
+<label class="field"><span>Password</span><input id="authPassword" type="password" minlength="12" maxlength="256" autocomplete="current-password" required></label>
+<button id="authSubmit" class="button button-red" type="submit">Sign in</button></form>
+<div class="auth-links"><button id="toggleAuthMode" class="text-button" type="button">Create account</button><button id="forgotPassword" class="text-button" type="button">Forgot password?</button></div>
+<p id="authStatus" class="status-line" role="status">Accounts require a database and verified email delivery.</p></div></dialog>
   <footer class="site-footer"><a class="brand footer-brand" href="/"><span class="brand-mark">S<span>✦</span></span><span class="brand-copy"><strong>SHRESTH</strong><small>ASTRO REPORTS</small></span></a><p>Traditional Jyotiṣa interpretations are symbolic, not empirical guarantees. Beta calculator only; not a validated paid astrology service.</p><nav aria-label="Legal"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></nav><span>© 2026 Shresth Astro</span></footer>
 </body>
 </html>
