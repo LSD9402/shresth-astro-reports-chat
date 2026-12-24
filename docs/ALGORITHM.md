@@ -1,35 +1,56 @@
-# Calculation model and validation
+# Jyotish calculation model and validation
 
-## Engine
-The application adapter uses `@prisri/jyotish@1.1.15` with `astronomy-engine`. The upstream project is ISC-licensed. Shresth Astro uses only core chart calculation outputs and rule indicators; it does not use the package's life-event prediction scores as measured probabilities.
+## Engine and conventions
 
-## Default conventions
-- Sidereal zodiac, Lahiri/Chitrapaksha ayanamsa.
-- Mean Rahu/Ketu.
-- Whole-sign houses.
-- D1 Rāśi and D9 Navāṁśa outputs.
-- Vimśottarī Daśā using 365.2425 days per year.
-- Birth input is converted from local wall-clock time to UTC with the user-supplied offset in effect at birth.
+The application adapter uses the pinned `@prisri/jyotish@1.1.15` package and its `astronomy-engine` dependency. The package is used for astronomical positions and chart structures; the application's report layer does not consume the package's life-event probability or prediction scores.
+
+Default calculation choices:
+- Sidereal zodiac with Lahiri / Chitrapaksha ayanamsa.
+- Mean lunar nodes (Rahu and Ketu).
+- Whole-sign houses for the principal D1 Rashi chart.
+- Vimshottari Dasha with the library's 365.2425-day year convention.
+- Birth date/time is resolved from the local wall-clock value using an IANA time zone when supplied. The resolver applies the offset in force on the birth date and rejects nonexistent or ambiguous daylight-saving wall times. A fixed UTC offset is accepted only as a fallback.
+
+## Chart structures exposed to the application
+
+The adapter normalises the following data rather than discarding it after calculation:
+- D1 planetary positions, houses, sign lords, dignity, retrograde/combust flags, Nakshatra and Pada.
+- Twenty divisional charts exposed by the pinned library: D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D16, D20, D24, D27, D30, D40, D45 and D60.
+- The traditional Shodashavarga core is distinguished from the supplementary D5, D6, D8 and D11 divisions in the user interface. The application does not treat all divisional schemes as interchangeable.
+- Parashari Graha Drishti, when returned by the library.
+- Ashtakavarga BAV/SAV bindu totals and house distribution.
+- Chalit placements, special Lagnas and Arudha Padas when birth time is available.
+- Vimshottari Mahadasha and Antardasha timeline, plus the current Pratyantardasha when the library returns it.
+
+The divisional planet-sign positions are returned separately from the D1 chart. Varga house placement is derived from the corresponding varga Ascendant. D30 and D60 are especially sensitive to birth-time precision and must be treated cautiously when the recorded time is approximate.
+
+## Unknown and approximate birth time
+
+- Unknown birth time uses a local-noon placeholder for time-sensitive sample positions.
+- Lagna, house positions, varga Ascendants, Chalit, special Lagnas, Arudha Padas, Ashtakavarga and Yoga/Doṣa checks are withheld when birth time is unknown.
+- Moon Nakshatra, Moon Pada and Vimshottari dates remain provisional until the actual birth time is established.
+- With approximate birth time, Ascendant-based analysis, divisional Ascendants, Chalit and time-sensitive boundaries are marked provisional.
 
 ## Regression fixtures
-The upstream engine project publishes three numeric comparison fixtures generated with Swiss Ephemeris 2.10.03 / pyswisseph 2.10.3.2 using Moshier, Lahiri sidereal positions, mean node and whole-sign houses. The fixtures cover:
+
+The repository currently tests three numeric comparison fixtures generated with Swiss Ephemeris 2.10.03 / pyswisseph 2.10.3.2 using Moshier, Lahiri sidereal positions, mean nodes and whole-sign houses:
 - 15 May 1998, 09:00 UTC, 25.872° N / 82.685° E.
 - 1 January 2000, 12:00 UTC, 28.6139° N / 77.209° E.
 - 4 November 2026, 00:00 UTC, 33.8688° S / 151.2093° E.
 
-The application adds regression tests for ayanamsa, Ascendant and seven classical planets plus mean Rahu. The target tolerances are 0.001° for ayanamsa and 0.01° for positions. Tests must pass in CI before deployment. Three fixtures are only a start; add independent cases across more historical dates, high latitudes, sign boundaries, retrograde stations and DST transitions.
+Current target tolerances are 0.001° for ayanamsa and 0.01° for Ascendant and planetary longitudes. This is a small regression set, not a universal accuracy guarantee. Before public release, expand it to at least 30–50 independent charts covering historical time zones, high latitudes, retrograde stations, sign and varga boundaries, and multiple centuries. Record each reference source, calculation convention, expected output, observed output and tolerance.
 
-## Time handling
-The API accepts a UTC offset in minutes. It does not yet resolve an IANA timezone and historical DST rules from birthplace. Users must supply the offset that applied at the date of birth. For unknown birth time, the service uses local noon as a placeholder for sample positions; it withholds Lagna and houses and labels Moon Nakshatra/Daśā provisional.
+## Report and interpretation controls
 
-## Interpretation limits
-- Yoga/Doṣa items are rule-library indicators, not final adjudications. Cancellation conditions and tradition-specific rules require qualified practitioner review.
-- Do not use third-party career, marriage, wealth, health, fertility or gemstone scores as calibrated predictions.
-- The LLM may interpret supplied chart facts, but must not calculate or override placements, degrees, houses or Daśā dates.
-- No guaranteed predictions, medical, legal or investment advice.
+- Report generation receives calculated placements, house lordship, supported divisional charts, aspects, Ashtakavarga, rule-library Yoga/Doṣa indicators and the supplied Vimshottari timeline.
+- The report prompt must cite chart evidence for chart-specific interpretations and must not recalculate or override placements or dates.
+- A report is rejected unless all required analytical headings are present and it passes the minimum-length completeness check. No local canned summary is labelled as an AI report.
+- Yoga/Doṣa outputs are rule-library indicators, not final adjudications. Tradition-specific conditions, cancellation rules and practitioner review remain necessary.
+- No guaranteed predictions, fear-based language, paid-remedy pressure, or medical, legal or investment advice.
 
-## Remaining calculation work
-- Wider independent reference-chart suite and review against a second source.
-- Historical timezone resolution (IANA + date-specific DST).
-- More complete Panchanga and sunrise-based observables where the report requires them.
-- Practitioner-reviewed definitions, exclusions and cancellation rules for each Yoga/Doṣa.
+## Remaining validation work
+
+- Independent 30–50 chart reference suite, including divisional-boundary and historical-timezone cases.
+- Practitioner review of all Yoga/Doṣa definitions, cancellations and interpretations.
+- Verification of every supported Varga output against an independent reference implementation.
+- Sunrise-based Panchanga observables are not yet included in the current chart payload.
