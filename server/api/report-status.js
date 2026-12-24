@@ -43,8 +43,8 @@ module.exports=async function(req,res){
   return res.status(200).json({ok:true,status:'completed',jobId,reportId:reportRow?.id||null,report:job.result.answer,engine:'Google Colab GPU',model:job.result.model,usage:job.result.usage,quality});
  }catch(error){
   console.error('Report job status failure',error?.code||'QWEN_JOB_STATUS_ERROR');
-  const status=error?.code==='AI_NOT_CONFIGURED'?503:error?.status===404?410:error?.status===429?429:502;
-  return res.status(status).json({ok:false,code:error?.code||'QWEN_JOB_STATUS_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','QWEN_TIMEOUT'].includes(error.code)?error.message:'The report status could not be retrieved from the Colab runtime.'});
+  const status=error?.code==='AI_NOT_CONFIGURED'?503:error?.code==='QWEN_TIMEOUT'?504:error?.status===404?410:error?.status===429?429:502;
+  return res.status(status).json({ok:false,code:error?.code||'QWEN_JOB_STATUS_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','QWEN_TIMEOUT','QWEN_UNREACHABLE','QWEN_UPSTREAM_ERROR'].includes(error.code)?error.message:'The report status could not be retrieved from the Colab runtime.'});
  }
 };
 module.exports.config={maxDuration:30};
