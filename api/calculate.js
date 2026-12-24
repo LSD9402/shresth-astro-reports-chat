@@ -32,7 +32,7 @@ function ascendant(date, latitude, longitude) {
 
 module.exports = function (req, res) {
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
+    if (typeof res.setHeader === 'function') res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'POST required' });
   }
 
