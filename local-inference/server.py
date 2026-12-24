@@ -85,7 +85,7 @@ def normalize_messages(value: Any) -> list[dict[str, str]]:
         raise HTTPException(status_code=413, detail="Conversation context exceeds 100,000 characters.")
     return result
 
-def generate_completion(runtime, tokenizer, torch, lock, messages, max_tokens, temperature, top_p):
+def generate_completion(runtime, tokenizer, torch, lock, messages, max_tokens, temperature, top_p, top_k):
     with lock:
         inputs = tokenizer.apply_chat_template(
             messages,
@@ -106,6 +106,7 @@ def generate_completion(runtime, tokenizer, torch, lock, messages, max_tokens, t
         output_limit = max(128, min(int(max_tokens), MAX_OUTPUT_TOKENS, available))
         generation_args = {
             "max_new_tokens": output_limit,
+            "top_k": top_k,
             "use_cache": True,
             "return_dict_in_generate": True,
             "pad_token_id": tokenizer.pad_token_id or tokenizer.eos_token_id,
@@ -155,11 +156,12 @@ async def chat_completions(request: Request):
     try:
         max_tokens = int(body.get("max_tokens", 1024))
         temperature = float(body.get("temperature", 0.2))
-        top_p = float(body.get("top_p", 0.9))
+        top_p = float(body.get("top_p", 0.95))
+        top_k = int(body.get("top_k", 20))
     except (TypeError, ValueError):
         raise HTTPException(status_code=400, detail="Invalid generation parameters.")
-    if not 0 <= temperature <= 2 or not 0 < top_p <= 1:
-        raise HTTPException(status_code=400, detail="temperature must be 0–2 and top_p must be 0–1.")
+    if not 0 <= temperature <= 2 or not 0 < top_p <= 1 or not 1 <= top_k <= 100:
+        raise HTTPException(status_code=400, detail="temperature must be 0–2, top_p must be 0–1 and top_k must be 1–100.")
 
     answer, prompt_tokens, completion_tokens = await run_in_threadpool(
         generate_completion,
@@ -171,6 +173,7 @@ async def chat_completions(request: Request):
         max_tokens,
         temperature,
         top_p,
+        top_k,
     )
     return {
         "id": "chatcmpl-shresth-" + str(int(time.time() * 1000)),
