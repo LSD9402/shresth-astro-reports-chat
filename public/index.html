@@ -50,12 +50,12 @@
         <form id="birthForm" class="card form-card">
           <div class="form-card-head"><div><span class="step-number">01</span><h3>Birth information</h3></div><span class="required-note">* Required</span></div>
           <div class="form-grid">
-            <label class="field field-wide"><span>Your name</span><input id="name" name="name" value="Test Profile" maxlength="100" autocomplete="name" required placeholder="Full name"></label>
-            <label class="field"><span>Date of birth *</span><input id="birthDate" name="birthDate" type="date" value="1990-01-01" required></label>
-            <label class="field"><span>Time of birth *</span><input id="birthTime" name="birthTime" type="time" value="06:30" required></label>
-            <label class="field field-wide"><span>Birth place *</span><input id="place" name="place" value="New Delhi, India" maxlength="120" required placeholder="City, state, country"></label>
-            <label class="field"><span>Latitude *</span><input id="latitude" name="latitude" type="number" min="-90" max="90" step="0.000001" value="28.6139" required></label>
-            <label class="field"><span>Longitude *</span><input id="longitude" name="longitude" type="number" min="-180" max="180" step="0.000001" value="77.2090" required></label>
+            <label class="field field-wide"><span>Your name</span><input id="name" name="name" value="" maxlength="100" autocomplete="name" required placeholder="Full name"></label>
+            <label class="field"><span>Date of birth *</span><input id="birthDate" name="birthDate" type="date" value="" required></label>
+            <label class="field"><span>Time of birth *</span><input id="birthTime" name="birthTime" type="time" value=""></label>
+            <label class="field field-wide"><span>Birth place *</span><input id="place" name="place" value="" maxlength="120" required placeholder="City, state, country"></label>
+            <label class="field"><span>Latitude *</span><input id="latitude" name="latitude" type="number" min="-90" max="90" step="0.000001" value="" required></label>
+            <label class="field"><span>Longitude *</span><input id="longitude" name="longitude" type="number" min="-180" max="180" step="0.000001" value="" required></label>
             <label class="field"><span>UTC offset at birth *</span><select id="offset" name="offset"><option value="330" selected>India · UTC +05:30</option><option value="0">UTC ±00:00</option><option value="60">UTC +01:00</option><option value="120">UTC +02:00</option><option value="180">UTC +03:00</option><option value="240">UTC +04:00</option><option value="300">UTC +05:00</option><option value="360">UTC +06:00</option><option value="-300">UTC −05:00</option><option value="-360">UTC −06:00</option><option value="-420">UTC −07:00</option><option value="-480">UTC −08:00</option></select></label>
             <label class="field"><span>Time accuracy</span><select id="accuracy" name="accuracy"><option value="exact">Exact / recorded</option><option value="approximate">Approximate</option><option value="unknown">Time unknown</option></select></label>
           </div>
@@ -63,7 +63,7 @@
             <button class="button button-red" id="calculate" type="submit">Calculate my chart <span>→</span></button>
             <button class="text-button" id="sampleProfile" type="button">Load sample details</button>
           </div>
-          <p id="formStatus" class="status-line" role="status" aria-live="polite">Ready when you are. Sample details are pre-filled for a quick test.</p>
+          <p id="formStatus" class="status-line" role="status" aria-live="polite">Enter your birth details to calculate a chart. Sample values can be loaded with the button above.</p>
         </form>
 
         <aside class="card details-aside">
@@ -144,6 +144,6 @@
     </section>
   </main>
 
-  <footer class="site-footer"><a class="brand footer-brand" href="/"><span class="brand-mark">S<span>✦</span></span><span class="brand-copy"><strong>SHRESTH</strong><small>ASTRO REPORTS</small></span></a><p>Traditional Jyotiṣa interpretations are symbolic, not empirical guarantees. This prototype is not a substitute for professional advice.</p><span>© 2026 Shresth Astro</span></footer>
+  <footer class="site-footer"><a class="brand footer-brand" href="/"><span class="brand-mark">S<span>✦</span></span><span class="brand-copy"><strong>SHRESTH</strong><small>ASTRO REPORTS</small></span></a><p>Traditional Jyotiṣa interpretations are symbolic, not empirical guarantees. Beta calculator only; not a validated paid astrology service.</p><nav aria-label="Legal"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></nav><span>© 2026 Shresth Astro</span></footer>
 </body>
 </html>
