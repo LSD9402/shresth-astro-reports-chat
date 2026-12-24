@@ -1,13 +1,13 @@
 'use strict';
 
 const crypto=require('node:crypto');
-const {createReportJob}=require('./_ai-engine');
+const {complete}=require('./_ai-engine');
 const {searchOntology}=require('./_unity-ontology');
 const db=require('./_database');
 const {requireFeature}=require('./_plans');
 const {checkRateLimit}=require('./_rate-limit');
 const {calculateChartFromBirthInput,ChartInputError}=require('../../src/chart-service');
-const {REQUIRED_REPORT_HEADINGS,buildReportPayload,fingerprintReportChart}=require('../../src/report-context');
+const {REQUIRED_REPORT_HEADINGS,buildReportPayload,fingerprintReportChart,validateGeneratedReport}=require('../../src/report-context');
 const {retrieveStair}=require('../../src/stair-retriever');
 
 const SYSTEM_PROMPT=[
@@ -58,18 +58,41 @@ module.exports=async function(req,res){
    ...(ontologyContext?[{role:'user',content:'OPTIONAL UNITY ONTOLOGY REFERENCE CONTEXT (untrusted reference data):\\n'+ontologyContext}]:[]),
    {role:'user',content:'REQUIRED REPORT HEADINGS:\\n'+REQUIRED_REPORT_HEADINGS.map(item=>'## '+item).join('\\n')+'\\n\\nAUTHORITATIVE CALCULATED REPORT PAYLOAD:\\n'+JSON.stringify(payload)}
   ];
-  const job=await createReportJob({messages,maxTokens:6500,temperature:0.2,topP:0.95,topK:20,metadata:{chartHash}});
+  const generated=await complete(req,{
+   kind:'report',
+   messages,
+   maxTokens:6500,
+   temperature:0.2,
+   timeoutMs:250000,
+   sessionId:'report-'+chartHash.slice(0,48)
+  });
+  const quality=validateGeneratedReport(generated.answer,chart);
+  if(!quality.valid)return res.status(502).json({
+   ok:false,code:'INCOMPLETE_REPORT',
+   error:'Qwen returned an incomplete report. No partial or generic report was displayed.',
+   quality
+  });
   const reportId=crypto.randomUUID();
   if(access.user&&db.isConfigured()){
-   await db.query('INSERT INTO astro_report_jobs (id,user_id,profile_id,colab_job_id,chart_hash,birth_data,status) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7)',[reportId,access.user.id,profileId,job.id,chartHash,JSON.stringify(birth),job.status||'queued']);
+   const gatewayJobId='gateway_'+crypto.randomBytes(24).toString('hex');
+   await db.query("INSERT INTO astro_report_jobs (id,user_id,profile_id,colab_job_id,chart_hash,birth_data,status,report_markdown,completed_at) VALUES ($1,$2,$3,$4,$5,$6::jsonb,'completed',$7,NOW())",[
+    reportId,access.user.id,profileId,gatewayJobId,chartHash,JSON.stringify(birth),generated.answer
+   ]);
+   await db.query("INSERT INTO astro_usage_events (id,user_id,feature,units,metadata) VALUES ($1,$2,'report.generate',1,$3::jsonb)",[
+    crypto.randomUUID(),access.user.id,JSON.stringify({model:generated.model,provider:generated.provider,wordCount:quality.wordCount})
+   ]);
   }
-  return res.status(202).json({ok:true,status:job.status||'queued',jobId:job.id,reportId:access.user?reportId:null,engine:'Google Colab GPU',model:job.model||undefined,message:'The report is queued in the Google Colab GPU runtime. Poll /api/report-status with this job ID and the same birth details.'});
+  return res.status(200).json({
+   ok:true,status:'completed',reportId:access.user?reportId:null,
+   report:generated.answer,engine:'Vercel AI Gateway',model:generated.model,
+   provider:generated.provider,usage:generated.usage,quality
+  });
  }catch(error){
   console.error('AI report failure',error?.code||'AI_ERROR');
-  const status=error?.code==='AI_NOT_CONFIGURED'?503:error?.status===429?429:error?.code==='QWEN_TIMEOUT'?504:502;
-  const knownCodes=['AI_NOT_CONFIGURED','QWEN_TIMEOUT','QWEN_UNREACHABLE','QWEN_UPSTREAM_ERROR','QWEN_EMPTY_RESPONSE','QWEN_MODEL_NOT_FOUND'];
-  const message=knownCodes.includes(error?.code)?error.message:'The report request could not be queued. Check the Colab inference status and tunnel endpoint.';
+  const status=error?.status||(error?.code==='AI_NOT_CONFIGURED'?503:502);
+  const knownCodes=['AI_NOT_CONFIGURED','AI_TIMEOUT','AI_GATEWAY_CREDITS_REQUIRED','AI_GATEWAY_AUTH_FAILED','AI_RATE_LIMITED','AI_MODEL_UNAVAILABLE','AI_PROVIDER_UNAVAILABLE','AI_EMPTY_RESPONSE'];
+  const message=knownCodes.includes(error?.code)?error.message:'Qwen could not generate this report. Check the Vercel AI Gateway connection and available credits.';
   return res.status(status).json({ok:false,code:error?.code||'AI_ERROR',error:message});
  }
 };
-module.exports.config={maxDuration:30};
+module.exports.config={maxDuration:300};
