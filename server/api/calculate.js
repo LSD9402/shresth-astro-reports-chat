@@ -2,6 +2,7 @@
 const {calculateChartFromBirthInput,ChartInputError}=require('../../src/chart-service');
 const {requireFeature}=require('./_plans');
 const {checkRateLimit}=require('./_rate-limit');
+const {buildPersonalReading}=require('../../src/personal-reading');
 
 module.exports=async function(req,res){
  if(req.method!=='POST'){if(res.setHeader)res.setHeader('Allow','POST');return res.status(405).json({ok:false,error:'POST required'});}
@@ -33,5 +34,6 @@ module.exports=async function(req,res){
   chart.yogaAssessment={status:'withheld_plan_tier',message:'Detailed rule assessment is included in Complete Vedic and Premium + Chat.'};
   chart.limitations=[...(chart.limitations||[]),'Essentials includes D1 placements and a chart summary. Daśā, Panchanga, strength systems, divisional analysis and AI features require a higher plan.'];
  }
- return res.status(200).json({ok:true,chart,access:{features:access.features||['chart.d1']}});
+ const personalReading=full?buildPersonalReading(chart):null;
+ return res.status(200).json({ok:true,chart,personalReading,access:{features:access.features||['chart.d1']}});
 };
