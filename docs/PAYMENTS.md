@@ -1,7 +1,22 @@
-# UPI payment preview
+# Payments and plan entitlements
 
-The prototype generates fixed-amount QR codes for these plans: Essentials ₹149, Complete ₹499, Premium ₹999. The destination is 9953580047@ybl.
+Payments are hard-disabled. The API endpoint `POST /api/payment/qr` returns `503 PAYMENTS_DISABLED`. No QR code is generated, no money is collected and no entitlement is created.
 
-QR generation is not payment confirmation. This prototype does not persist orders, verify a provider webhook or unlock report entitlements. A QR scan may not result in payment. Verify receipts manually before any beta access is granted.
+The product plan definitions remain unchanged:
+- Essentials — ₹149.
+- Complete Vedic — ₹499.
+- Premium + Chat — ₹999.
 
-A paid production flow requires PhonePe Business or Paytm Business merchant onboarding, a database-backed order, signed webhook verification, amount/order matching, idempotency, refunds and entitlement records. Keep merchant secrets on the server. Do not trust browser redirects or client-supplied payment status.
+These prices do not imply that checkout or customer entitlement enforcement is operational.
+
+Before payment activation, implement and test:
+1. Merchant onboarding with a supported PSP (PhonePe Business, Paytm Business or another approved provider).
+2. Database-backed orders with immutable order IDs, expected amount and customer reference.
+3. Signed webhook verification, replay protection and amount/order matching.
+4. Idempotent payment state transitions and auditable event history.
+5. Entitlement fulfilment only after verified payment confirmation.
+6. Refunds, cancellations, disputes and reconciliation.
+7. Server-side enforcement of the existing tier access rules.
+8. Customer receipts, support and privacy/deletion workflows.
+
+Do not trust browser redirects, QR scans, screenshots or client-supplied payment status. Keep merchant secrets on the server. Payment activation and production release require explicit approval.
