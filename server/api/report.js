@@ -24,6 +24,11 @@ const SYSTEM_PROMPT=[
 'For Vimshottari, use only the supplied birth Nakshatra, Mahadasha balance, and Mahadasha/Antardasha/Pratyantardasha dates. Explain symbolic themes; do not predict a guaranteed event or invent transit calculations.',
 'Each domain section must cite exact chart evidence. Where evidence is mixed, explain both supporting and challenging factors. Do not provide paid remedies, medical, legal or investment advice.',
 'End with a clear calculation-method, uncertainty and limitation statement. Never repeat generic boilerplate to reach the word count.',
+'Write for a consumer who wants answers about their own life, not a glossary of astrological terms. Explicitly answer what chart patterns shape this person’s temperament and decision style; which work environments, responsibilities and skills are supported or challenged; what the 2nd, 11th and 12th houses suggest about earning, savings, gains and expenses; what the chart says about partnership and relationship needs; and what supports learning, education and creative growth. For each answer cite the relevant natal houses, occupants, lords and actual placements. State clearly when a house-based answer is withheld.',
+'In Integrated Interpretation, use these exact subheadings: Career, Profession and Education; Wealth, Assets and Business; Relationships, Marriage and Family; Learning and Personal Growth; Current Dasha and Period Themes; Practical Takeaways. Each subheading must contain at least 80 substantive words, answer the heading directly, cite exact chart evidence, acknowledge mixed indicators and end with one non-fatalistic practical reflection. Do not answer with generic planet definitions.',
+'Include a compact 12-house Bhava table under Lagna, Houses and House Lords with house number, sign, lord, occupants and actual lord placement. Discuss all twelve houses when houses are available. Mark them withheld when birth time is unknown.',
+'Include a timeline table of available Mahadasha and Antardasha periods with exact engine-returned dates. Separate historical, current and future periods. Do not manufacture favourable dates or transit windows. The three-day transit forecast is generated separately from daily ephemeris snapshots.',
+'When birth Panchanga exists, provide a concise table of Tithi, Nakshatra, Yoga, Karana, Vara, Paksha and Masa, plus sunrise/sunset where supplied. Distinguish sunrise-anchored Panchanga Nakshatra from the Moon Nakshatra at the birth instant.',
 ].join(' ');
 
 module.exports=async function(req,res){
@@ -61,8 +66,10 @@ module.exports=async function(req,res){
   return res.status(202).json({ok:true,status:job.status||'queued',jobId:job.id,reportId:access.user?reportId:null,engine:'Google Colab GPU',model:job.model||undefined,message:'The report is queued in the Google Colab GPU runtime. Poll /api/report-status with this job ID and the same birth details.'});
  }catch(error){
   console.error('AI report failure',error?.code||'AI_ERROR');
-  const status=error?.code==='AI_NOT_CONFIGURED'?503:error?.status===429?429:502;
-  return res.status(status).json({ok:false,code:error?.code||'AI_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','QWEN_TIMEOUT'].includes(error.code)?error.message:'The Colab report job could not be queued. Check the Google Colab runtime, model server and Cloudflare Tunnel.'});
+  const status=error?.code==='AI_NOT_CONFIGURED'?503:error?.status===429?429:error?.code==='QWEN_TIMEOUT'?504:502;
+  const knownCodes=['AI_NOT_CONFIGURED','QWEN_TIMEOUT','QWEN_UNREACHABLE','QWEN_UPSTREAM_ERROR','QWEN_EMPTY_RESPONSE','QWEN_MODEL_NOT_FOUND'];
+  const message=knownCodes.includes(error?.code)?error.message:'The report request could not be queued. Check the Colab inference status and tunnel endpoint.';
+  return res.status(status).json({ok:false,code:error?.code||'AI_ERROR',error:message});
  }
 };
 module.exports.config={maxDuration:30};
