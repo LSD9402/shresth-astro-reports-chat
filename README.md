@@ -1,28 +1,34 @@
 # Shresth Astro Reports & Chat
 
-Independent Vedic-Jyotish calculator and AI interpretation beta. This release is a **preview deployment**, not a paid production service.
+Independent Vedic-Jyotish calculator and AI interpretation beta.
 
-## Beta features
-- Responsive birth-details form, D1 Rāśi visualisation, planetary positions, D9 placements, Vimshottari timeline, limited rule flags, factual chart summary and chart-fact Q&A.
-- Calculation API uses Astronomy Engine tropical positions, an approximate Lahiri ayanamsa, mean lunar node and a limited set of independently implemented Jyotish rules.
-- Unknown birth time is accepted. Lagna, houses and Yoga checks are withheld; Moon Nakshatra and Dasha can still vary with actual birth time.
-- Optional AI report/chat routes are present but unavailable until a persistent, authenticated GPU inference endpoint is configured.
-- Privacy and beta terms pages are included.
+## Core workstreams
 
-## Important limitations
-- The astronomy and Ascendant calculations have not passed a 30–50 case reference comparison or practitioner review.
-- The ayanamsa is a linear approximation, not a complete high-precision historical ephemeris.
-- Yoga/Doṣa checks are partial. Full Panchanga, Shadbala, Ashtakavarga, Bhava cusps, complete divisional charts, transit engine, compatibility, user accounts and persistent report history are not implemented.
-- Chart data is not saved as a user account or permanent report. Platform request logs may still process metadata; see the [beta privacy notice](/privacy).
-- This is an experimental symbolic astrology tool, not a source of guaranteed predictions or professional advice.
+1. **Chart and report engine:** The API now uses `@prisri/jyotish@1.1.15` for Lahiri sidereal positions, whole-sign houses, Navamsa, mean nodes, and Vimshottari periods. The adapter normalises the library output for this application. It deliberately does not use the library's career, wealth, marriage, health, gemstone or life-event scores as calibrated predictions.
+2. **AI astrologer:** Chat and report routes use a server-side OpenAI-compatible Qwen endpoint. The Qwen 27B model completed a short AirLLM inference in a temporary Colab T4 session, but a persistent authenticated GPU host has not yet been connected. The hosted AI route is therefore unavailable until that infrastructure is supplied.
 
-## Payments are disabled
-Pricing is indicative only. The payment QR API returns HTTP 503 with `PAYMENTS_DISABLED`. No QR is generated, no charge is collected and no entitlement is issued. Production payments require merchant onboarding, persistent orders, signed PSP webhook verification, idempotency, refunds and fulfilment.
+## Calculation method and validation
+
+- Default conventions: Lahiri/Chitrapaksha, mean Rahu/Ketu, whole-sign houses, Vimshottari with 365.2425 days per year.
+- Birth input is converted to UTC using the explicitly supplied local UTC offset. The user must supply the historical offset applicable on the birth date; automatic IANA timezone and historical DST resolution are not currently enabled in the form.
+- Unknown birth time uses a local-noon placeholder for time-sensitive sample positions, suppresses Ascendant/houses/Yoga checks and clearly marks the Moon Nakshatra and Dasha as provisional.
+- The selected engine repository commits Swiss Ephemeris Moshier comparison fixtures and records three sample cases. This repository adds regression tests against those fixtures. This is bounded validation, not a universal accuracy guarantee.
+- Practitioner review, wider year/location/boundary testing and historical-timezone tests remain required.
 
 ## AI and Qwen
-The prior Colab AirLLM run proved that Qwen inference can work on a temporary T4 session. A managed Colab notebook is not an always-on web-service host. Vercel hosts the frontend and lightweight Node functions, not the 27B model. Configure a persistent GPU provider or server, secure it with an API key and Cloudflare Access, then add the server-side environment variables listed in `.env.example`. Never expose credentials in browser code.
+
+Vercel hosts the frontend and lightweight Node functions, not the 27B model. The AI endpoints need an always-on or autoscaling GPU inference host with a secured OpenAI-compatible `/v1` endpoint. A managed Colab runtime is temporary and is not used as the public API origin.
+
+Set server-side environment variables from `.env.example` only after a persistent GPU host is configured. Do not put model keys in browser code or source control.
+
+## Explicitly disabled
+
+- Paid checkout, UPI QR generation, payment verification and customer entitlements.
+- Persistent user accounts, saved charts, report history and customer database.
+- AI chat and AI report generation until Qwen is connected and end-to-end tested.
 
 ## Run locally
+
 Requirements: Node.js 20+ and npm 10+.
 
 ```bash
@@ -33,10 +39,12 @@ npm run dev
 ```
 
 ## Deployment
+
 - GitHub: https://github.com/LSD9402/shresth-astro-reports-chat
-- Vercel: connect this repository and select root directory `/`, framework preset `Other`, build command empty, output directory `public`, install command `npm install`.
-- API functions are under `api/`; static frontend is under `public/`.
-- Use the beta branch for preview. Do not promote it to production or enable payments without completing the checklist in [production readiness](/docs/PRODUCTION_READINESS).
+- Branch for the core engine integration: `core-engine-integration`
+- The Vercel preview must be redeployed after CI passes; do not promote it to production yet.
+- Static frontend entrypoints are at repository root; serverless functions are in `api/`.
 
 ## Intellectual-property boundary
+
 Independent implementation based on broad, publicly visible Vedic astrology product categories. No ClickAstro source, private API, paid report text or branding is copied.
