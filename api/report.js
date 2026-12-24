@@ -2,6 +2,7 @@
 
 const { complete, config } = require('./_ai-engine');
 const { searchOntology } = require('./_unity-ontology');
+const { calculateChartFromBirthInput, ChartInputError } = require('../src/chart-service');
 const {
   REQUIRED_REPORT_HEADINGS,
   buildReportPayload,
@@ -28,9 +29,21 @@ const SYSTEM_PROMPT = [
 module.exports = async function (req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST required' });
 
+  let chart;
+  try {
+    chart = calculateChartFromBirthInput(req.body?.birth);
+  } catch (error) {
+    const status = error instanceof ChartInputError || error?.statusCode === 400 ? 400 : 500;
+    return res.status(status).json({
+      ok: false,
+      code: 'INVALID_BIRTH_DETAILS',
+      error: status === 400 ? error.message : 'The server could not recalculate the supplied birth details.'
+    });
+  }
+
   let payload;
   try {
-    payload = buildReportPayload(req.body?.chart);
+    payload = buildReportPayload(chart);
   } catch (error) {
     return res.status(400).json({ ok: false, code: 'INVALID_CHART', error: error.message });
   }
@@ -77,7 +90,7 @@ module.exports = async function (req, res) {
       temperature: 0.25,
       timeoutMs: 240000
     });
-    const quality = validateGeneratedReport(result.answer, req.body.chart);
+    const quality = validateGeneratedReport(result.answer, chart);
     if (!quality.valid) {
       console.warn('Qwen report rejected by completeness gate:', JSON.stringify({
         wordCount: quality.wordCount,
