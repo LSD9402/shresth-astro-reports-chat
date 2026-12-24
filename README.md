@@ -27,7 +27,7 @@ The browser submits the original birth details to report and chat APIs. Those AP
 
 The report API receives the chart's planetary positions, house lords, divisional charts, aspects, Ashtakavarga, rule-library indicators and Vimshottari timeline.
 
-A full AI report must contain all nine required analytical sections and pass a minimum 1,100-word completeness gate. The generation prompt targets 1,800–2,600 words. An incomplete Qwen response is rejected; no canned local summary is presented as an AI report.
+A full AI report must contain all ten required analytical sections and pass a minimum 1,100-word completeness gate. The generation prompt targets 1,800–2,600 words. An incomplete Qwen response is rejected; no canned local summary is presented as an AI report.
 
 The report is currently generated only when the local Qwen service is available. Live model quality and end-to-end report generation still require GPU-host testing.
 
