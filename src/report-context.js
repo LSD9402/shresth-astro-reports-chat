@@ -16,8 +16,17 @@ const REQUIRED_REPORT_HEADINGS = [
   'Uncertainty, Method and Limitations'
 ];
 
-const MIN_REPORT_WORDS = 1500;
+const REQUIRED_CONSUMER_HEADINGS = [
+  'Career, Profession and Education',
+  'Wealth, Assets and Business',
+  'Relationships, Marriage and Family',
+  'Learning and Personal Growth',
+  'Current Dasha and Period Themes',
+  'Practical Takeaways'
+];
+const MIN_REPORT_WORDS = 1800;
 const MIN_SECTION_WORDS = 50;
+const MIN_CONSUMER_SECTION_WORDS = 80;
 
 function wordCount(value) {
   return String(value || '').trim().split(/\s+/).filter(Boolean).length;
@@ -117,6 +126,26 @@ function validateGeneratedReport(markdown, chart = null) {
     headingLines.find(item => item.normalized === heading.toLowerCase())
   );
   const missingHeadings = REQUIRED_REPORT_HEADINGS.filter((_, index) => !headingPositions[index]);
+  const integratedIndex = REQUIRED_REPORT_HEADINGS.indexOf('Integrated Interpretation');
+  const integratedPosition = headingPositions[integratedIndex];
+  const limitationsPosition = headingPositions[REQUIRED_REPORT_HEADINGS.indexOf('Uncertainty, Method and Limitations')];
+  const consumerPositions = REQUIRED_CONSUMER_HEADINGS.map(heading => {
+    if (!integratedPosition || !limitationsPosition) return null;
+    return headingLines.find(item => item.normalized === heading.toLowerCase() &&
+      item.index > integratedPosition.index && item.index < limitationsPosition.index) || null;
+  });
+  const missingConsumerHeadings = REQUIRED_CONSUMER_HEADINGS.filter((_, index) => !consumerPositions[index]);
+  const consumerSectionWordCounts = {};
+  const shortConsumerSections = [];
+  REQUIRED_CONSUMER_HEADINGS.forEach((heading,index) => {
+    const current=consumerPositions[index];
+    if(!current)return;
+    const next=consumerPositions.slice(index+1).find(item=>item&&item.index>current.index) || limitationsPosition;
+    const section=lines.slice(current.index+1,next?next.index:lines.length).join('\\n');
+    const count=wordCount(section);
+    consumerSectionWordCounts[heading]=count;
+    if(count<MIN_CONSUMER_SECTION_WORDS)shortConsumerSections.push({heading,wordCount:count});
+  });
   const sectionTexts = {};
   const sectionWordCounts = {};
   const shortSections = [];
@@ -252,13 +281,19 @@ function validateGeneratedReport(markdown, chart = null) {
     shortSections.length === 0 &&
     repetitiveSections.length === 0 &&
     missingSectionEvidence.length === 0 &&
+    missingConsumerHeadings.length === 0 &&
+    shortConsumerSections.length === 0 &&
     evidenceValid;
   return {
     valid,
     wordCount: words,
     minimumWords: MIN_REPORT_WORDS,
     minimumWordsPerSection: MIN_SECTION_WORDS,
+    minimumConsumerSectionWords: MIN_CONSUMER_SECTION_WORDS,
     missingHeadings,
+    missingConsumerHeadings,
+    consumerSectionWordCounts,
+    shortConsumerSections,
     sectionWordCounts,
     shortSections,
     repetitiveSections,
@@ -272,8 +307,10 @@ function validateGeneratedReport(markdown, chart = null) {
 
 module.exports = {
   REQUIRED_REPORT_HEADINGS,
+  REQUIRED_CONSUMER_HEADINGS,
   MIN_REPORT_WORDS,
   MIN_SECTION_WORDS,
+  MIN_CONSUMER_SECTION_WORDS,
   wordCount,
   validateChartForReport,
   buildReportPayload,
