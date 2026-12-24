@@ -31,7 +31,7 @@ async function invoke(handler, method, body) {
 }
 
 test('PDF text normalizer converts common Jyotisha diacritics into readable ASCII', () => {
-  assert.equal(pdfSafeText('Vimśottarī Daśā and Navāṃśa'), 'Vimshottari Dasa and Navamsha');
+  assert.equal(pdfSafeText('Vimśottarī Daśā and Navāṃśa'), 'Vimshottari Dasha and Navamsha');
 });
 
 test('server PDF renderer produces a multi-page PDF from a server-computed chart and report', async () => {
