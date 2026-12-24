@@ -14,13 +14,17 @@ function config() {
   let endpointValid = false;
   try {
     const parsed = new URL(base);
+    const localLoopback = !process.env.VERCEL &&
+      parsed.protocol === 'http:' &&
+      ['localhost', '127.0.0.1'].includes(parsed.hostname);
     endpointValid = parsed.protocol === 'https:' ||
       (!process.env.VERCEL && parsed.protocol === 'http:');
+    
   } catch (_) {
     endpointValid = false;
   }
 
-  const hasAuthentication = Boolean(key || (accessId && accessSecret));
+  const localLoopback = !process.env.VERCEL && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(base);\n  const hasAuthentication = Boolean(key || (accessId && accessSecret) || localLoopback);
   return {
     base,
     key,
@@ -28,7 +32,7 @@ function config() {
     chatModel,
     reportModel,
     provider: 'Local NVIDIA GPU (OpenAI-compatible API)',
-    endpointValid,
+    endpointValid,\n    localLoopback,
     hasAuthentication,
     configured: Boolean(base && endpointValid && hasAuthentication)
   };
@@ -73,7 +77,7 @@ async function requestJson(url, options, timeoutMs) {
 
 function notConfiguredError() {
   const e = new Error(
-    'The local NVIDIA GPU endpoint is not configured. Set QWEN_API_BASE_URL to the OpenAI-compatible /v1 endpoint and set QWEN_API_KEY or both Cloudflare Access service-token values. Use an HTTPS tunnel URL when the API runs on Vercel.'
+    'The local NVIDIA GPU endpoint is not configured. Set QWEN_API_BASE_URL to the OpenAI-compatible /v1 endpoint. For remote Vercel calls, use HTTPS and configure QWEN_API_KEY or both Cloudflare Access service-token values. Localhost development can run without a key.'
   );
   e.code = 'AI_NOT_CONFIGURED';
   return e;
