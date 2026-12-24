@@ -17,7 +17,7 @@ module.exports = async function (req, res) {
   let chartSize = 0;
   try { chartSize = JSON.stringify(chart).length; }
   catch (_) { return res.status(400).json({ error: 'Chart context must be valid JSON.' }); }
-  if (chartSize > 30000) return res.status(413).json({ error: 'Chart context is too large.' });
+  if (chartSize > 60000) return res.status(413).json({ error: 'Chart context is too large.' });
 
   const history = Array.isArray(body.history)
     ? body.history.slice(-10)
