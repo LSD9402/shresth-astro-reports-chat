@@ -4,7 +4,7 @@ const {requireFeature}=require('./_plans');
 const {checkRateLimit}=require('./_rate-limit');
 
 module.exports=async function(req,res){
- if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({ok:false,error:'POST required'});}
+ if(req.method!=='POST'){if(res.setHeader)res.setHeader('Allow','POST');return res.status(405).json({ok:false,error:'POST required'});}
  if(!checkRateLimit(req,res,{bucket:'calculate',max:30,windowMs:60*1000}))return;
 
  // Validate and calculate before the first await. Invalid input must return
