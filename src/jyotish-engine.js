@@ -309,9 +309,22 @@ function mapDrishti(kundli, timeUnknown) {
 }
 
 function mapYogas(kundli, timeUnknown) {
-  if (timeUnknown) return [];
+  if (timeUnknown) {
+    return {
+      items: [],
+      status: 'withheld_unknown_birth_time',
+      message: 'Yoga and Doṣa assessment is withheld because the birth time is unknown.'
+    };
+  }
   try {
-    const report = getYogasAndDoshas(kundli, { lang: 'en' }) || {};
+    const report = getYogasAndDoshas(kundli, { lang: 'en' });
+    if (!report || typeof report !== 'object') {
+      return {
+        items: [],
+        status: 'unavailable',
+        message: 'The calculation library did not return a Yoga and Doṣa assessment.'
+      };
+    }
     const groups = [
       ['rajaYogas', 'rule-library match; review conditions'],
       ['dhanaYogas', 'rule-library match; review conditions'],
@@ -339,9 +352,20 @@ function mapYogas(kundli, timeUnknown) {
         });
       }
     }
-    return output.slice(0, 60);
+    const items = output.slice(0, 60);
+    return {
+      items,
+      status: 'evaluated',
+      message: items.length
+        ? 'The rule library returned indicators. Each requires review of full classical conditions and cancellations.'
+        : 'The rule library returned no matches. This is not proof that no Yoga or Doṣa exists.'
+    };
   } catch (_) {
-    return [];
+    return {
+      items: [],
+      status: 'unavailable',
+      message: 'Yoga and Doṣa assessment could not be completed by the calculation library.'
+    };
   }
 }
 
@@ -437,6 +461,7 @@ function computeVedicChart(input, options = {}) {
   const houses = timeUnknown ? [] : (Array.isArray(kundli.houses)
     ? kundli.houses.map((house, index) => mapHouse(house, index, ascendantSignIndex))
     : []);
+  const yogaAssessment = mapYogas(kundli, timeUnknown);
   const ayanamsaDegrees = getAyanamsa(birthDate, 'lahiri');
   const timeWarnings = [];
   if (timeUnknown) {
@@ -495,7 +520,8 @@ function computeVedicChart(input, options = {}) {
     chalit: mapChalit(kundli, timeUnknown),
     ashtakavarga: mapAshtakavarga(kundli, timeUnknown),
     referenceCharts: timeUnknown ? null : { chandra: 'Derived from D1 Moon sign', surya: 'Derived from D1 Sun sign' },
-    yogas: mapYogas(kundli, timeUnknown),
+    yogas: yogaAssessment.items,
+    yogaAssessment: { status: yogaAssessment.status, message: yogaAssessment.message },
     dasha: {
       system: 'Vimshottari',
       yearLengthDays: 365.2425,
