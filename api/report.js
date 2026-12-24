@@ -76,7 +76,7 @@ module.exports = async function (req, res) {
       temperature: 0.25,
       timeoutMs: 54000
     });
-    const quality = validateGeneratedReport(result.answer);
+    const quality = validateGeneratedReport(result.answer, req.body.chart);
     if (!quality.valid) {
       console.warn('Qwen report rejected by completeness gate:', JSON.stringify({
         wordCount: quality.wordCount,
