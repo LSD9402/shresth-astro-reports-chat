@@ -62,13 +62,12 @@ test('frontend chart, report fallback, chart Q&A and disabled payment safeguards
   elements.name.value='QA Profile';elements.birthDate.value='1990-01-01';elements.birthTime.value='06:30';
   elements.place.value='New Delhi';elements.latitude.value='28.6139';elements.longitude.value='77.209';
   elements.offset.value='330';elements.accuracy.value='exact';elements.planId.value='complete';
-  let calculateCalls=0,chatCalls=0,qrCalls=0;
+  let calculateCalls=0,chatCalls=0;
   const fetch=async(url,options={})=>{
     if(url==='/api/calculate'){calculateCalls++;return {ok:true,json:async()=>({ok:true,chart:mockChart()})};}
     if(url==='/api/llm-status')return {ok:false,json:async()=>({ok:false,configured:false,message:'not configured'})};
     if(url==='/api/report')return {ok:false,json:async()=>({error:'AI not configured'})};
     if(url==='/api/chat'){chatCalls++;return {ok:false,json:async()=>({error:'AI not configured'})};}
-    if(url==='/api/payment/qr'){qrCalls++;return {ok:false,json:async()=>({ok:false,code:'PAYMENTS_DISABLED',error:'Payments are not enabled in this beta.'})};}
     throw new Error('Unexpected fetch: '+url);
   };
   const document={
