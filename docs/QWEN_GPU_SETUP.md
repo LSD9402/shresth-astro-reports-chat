@@ -57,12 +57,13 @@ Do not assume a quantised 27B model fits wholly in VRAM. Measure model load, pea
 1. Confirm the NVIDIA GPU model, VRAM, driver and available system RAM.
 2. Choose and install a compatible local inference server.
 3. Start the model and verify local `/v1/models` and `/v1/chat/completions`.
-4. Create a Cloudflare Tunnel and protect it with Cloudflare Access or equivalent machine authentication.
-5. Set the Vercel encrypted environment variables above.
-6. Redeploy the staging API.
-7. Verify `GET /api/llm-status` reports the endpoint reachable.
-8. Run a real chart-grounded chat request and a report request; verify output, latency, error handling and usage controls.
-9. Keep the service unavailable to customers until the tests pass.
+4. Run `QWEN_API_BASE_URL=http://127.0.0.1:8000/v1 QWEN_MODEL=<exact-model-id> npm run qwen:smoke` (set `QWEN_API_KEY` if the local server requires it). The command checks the model IDs and performs both a live chat completion and a report completion. It prints response latency and size without printing credentials.
+5. Create a Cloudflare Tunnel and protect it with Cloudflare Access or equivalent machine authentication.
+6. Set the Vercel encrypted environment variables above.
+7. Redeploy the staging API.
+8. Verify `GET /api/llm-status` reports the endpoint and both model aliases ready.
+9. Run a real chart-grounded chat request and a report request; verify output, latency, error handling and usage controls.
+10. Keep the service unavailable to customers until the tests pass.
 
 ## Inference provider policy
 
