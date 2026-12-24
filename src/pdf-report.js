@@ -1,7 +1,5 @@
 'use strict';
 
-const { PDFDocument } = require('pdfkit');
-
 const BRAND_RED = '#B21E35';
 const PALE_RED = '#FBF3F4';
 const MUTED = '#6D6263';
@@ -180,6 +178,7 @@ function panchangaRows(panchanga) {
 }
 
 async function generateReportPdf({ chart, report }) {
+  const { PDFDocument } = await import('pdfkit');
   if (!chart || !Array.isArray(chart.positions) || typeof report !== 'string' || !report.trim()) {
     throw new TypeError('A calculated chart and a non-empty report are required.');
   }
