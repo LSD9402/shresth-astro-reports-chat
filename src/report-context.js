@@ -90,19 +90,112 @@ function validateGeneratedReport(markdown, chart = null) {
     headingLines.find(item => item.normalized === heading.toLowerCase())
   );
   const missingHeadings = REQUIRED_REPORT_HEADINGS.filter((_, index) => !headingPositions[index]);
+  const sectionTexts = {};
   const sectionWordCounts = {};
   const shortSections = [];
+  const repetitiveSections = [];
+  const sectionEvidence = {};
+  const missingSectionEvidence = [];
+
   REQUIRED_REPORT_HEADINGS.forEach((heading, index) => {
     const current = headingPositions[index];
     if (!current) return;
     const next = headingPositions.slice(index + 1).find(Boolean);
-    const sectionText = lines.slice(current.index + 1, next ? next.index : lines.length).join(' ');
-    const count = wordCount(sectionText);
+    const section = lines.slice(current.index + 1, next ? next.index : lines.length).join('\n');
+    sectionTexts[heading] = section;
+    const count = wordCount(section);
     sectionWordCounts[heading] = count;
     if (count < MIN_SECTION_WORDS) shortSections.push({ heading, wordCount: count });
+
+    const sentences = section.split(/[.!?]+/).map(value => value.trim().toLowerCase())
+      .filter(value => wordCount(value) >= 12);
+    const seen = new Set();
+    const repeated = sentences.filter(sentence => {
+      if (seen.has(sentence)) return true;
+      seen.add(sentence);
+      return false;
+    });
+    const lexical = section.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .match(/[a-z0-9]{3,}/g) || [];
+    const uniqueRatio = lexical.length ? new Set(lexical).size / lexical.length : 0;
+    if (repeated.length || (count >= MIN_SECTION_WORDS && uniqueRatio < 0.28)) {
+      repetitiveSections.push({ heading, repeatedSentences: repeated.length, uniqueWordRatio: Number(uniqueRatio.toFixed(3)) });
+    }
   });
 
   const placements = Array.isArray(chart?.positions) ? chart.positions : [];
+  const grahaSection = sectionTexts['Graha-by-Graha Analysis'] || '';
+  const grahaLower = grahaSection.toLowerCase();
+  const missingGrahas = placements
+    .filter(item => item?.planet && !grahaLower.includes(String(item.planet).toLowerCase()))
+    .map(item => item.planet);
+  if (placements.length && missingGrahas.length) {
+    sectionEvidence['Graha-by-Graha Analysis'] = { valid: false, missingGrahas };
+    missingSectionEvidence.push('Graha-by-Graha Analysis: ' + missingGrahas.join(', '));
+  } else if (headingPositions[REQUIRED_REPORT_HEADINGS.indexOf('Graha-by-Graha Analysis')]) {
+    sectionEvidence['Graha-by-Graha Analysis'] = { valid: true, grahasCovered: placements.length };
+  }
+
+  const panchanga = chart?.birthPanchanga;
+  if (panchanga) {
+    const panchangaSection = (sectionTexts['Birth Panchanga and Calendar Observables'] || '').toLowerCase();
+    const observables = [
+      panchanga.tithi?.name, panchanga.nakshatra?.name, panchanga.yoga?.name,
+      panchanga.karana, panchanga.vara?.name, panchanga.paksha, panchanga.masa?.name
+    ].filter(value => typeof value === 'string' && value.trim());
+    const covered = observables.filter(value => panchangaSection.includes(value.toLowerCase()));
+    const required = Math.min(2, observables.length);
+    if (covered.length < required) {
+      sectionEvidence['Birth Panchanga and Calendar Observables'] = { valid: false, covered: covered.length, required };
+      missingSectionEvidence.push('Birth Panchanga: only ' + covered.length + ' of ' + required + ' supplied observables cited');
+    } else {
+      sectionEvidence['Birth Panchanga and Calendar Observables'] = { valid: true, covered: covered.length };
+    }
+  }
+
+  const vargaSection = (sectionTexts['Divisional Chart Analysis'] || '').toLowerCase();
+  const requiredVargas = ['d9', 'd10'].filter(key => chart?.vargas?.[key]);
+  const missingVargas = requiredVargas.filter(key => {
+    const aliases = key === 'd9' ? ['d9', 'navamsha', 'navamsa'] : ['d10', 'dashamsha', 'dasamsa'];
+    return !aliases.some(alias => vargaSection.includes(alias));
+  });
+  if (missingVargas.length) {
+    sectionEvidence['Divisional Chart Analysis'] = { valid: false, missingVargas };
+    missingSectionEvidence.push('Divisional Chart Analysis: missing ' + missingVargas.join(', '));
+  } else if (requiredVargas.length) {
+    sectionEvidence['Divisional Chart Analysis'] = { valid: true, vargasCovered: requiredVargas };
+  }
+
+  const dashaSection = (sectionTexts['Vimshottari Dasha Analysis'] || '').toLowerCase();
+  const dashaFacts = [
+    chart?.dasha?.birthMahadashaLord,
+    chart?.dasha?.current?.maha,
+    chart?.dasha?.current?.antara,
+    chart?.dasha?.current?.pratyantara
+  ].filter(Boolean).map(value => String(value).toLowerCase());
+  const missingDashaFacts = [...new Set(dashaFacts)].filter(value => !dashaSection.includes(value));
+  if (missingDashaFacts.length) {
+    sectionEvidence['Vimshottari Dasha Analysis'] = { valid: false, missingLords: missingDashaFacts };
+    missingSectionEvidence.push('Vimshottari Dasha Analysis: missing supplied lords ' + missingDashaFacts.join(', '));
+  } else if (dashaFacts.length) {
+    sectionEvidence['Vimshottari Dasha Analysis'] = { valid: true, lordsCovered: dashaFacts };
+  }
+
+  const yogaSection = (sectionTexts['Yoga and Dosha Assessment'] || '').toLowerCase();
+  const yogas = Array.isArray(chart?.yogas) ? chart.yogas : [];
+  const missingYogas = yogas.filter(item => item?.name && !yogaSection.includes(String(item.name).toLowerCase()));
+  const explicitNoMatches = /no (?:rule-library )?(?:yoga|dosha|rule-based)|none (?:were|was) returned|no matches (?:were|was) returned|not returned by the calculation/i.test(yogaSection);
+  if (missingYogas.length || (!yogas.length && !explicitNoMatches)) {
+    sectionEvidence['Yoga and Dosha Assessment'] = {
+      valid: false,
+      missingYogas: missingYogas.map(item => item.name),
+      explicitNoMatches
+    };
+    missingSectionEvidence.push('Yoga and Dosha Assessment: explain each supplied indicator or explicitly state that no matches were returned');
+  } else {
+    sectionEvidence['Yoga and Dosha Assessment'] = { valid: true, indicatorsCovered: yogas.length };
+  }
+
   const evidencedPlacements = placements.filter(item => {
     if (!item?.planet || !item?.sign) return false;
     const planet = String(item.planet).toLowerCase();
@@ -123,6 +216,8 @@ function validateGeneratedReport(markdown, chart = null) {
   const valid = words >= MIN_REPORT_WORDS &&
     missingHeadings.length === 0 &&
     shortSections.length === 0 &&
+    repetitiveSections.length === 0 &&
+    missingSectionEvidence.length === 0 &&
     evidenceValid;
   return {
     valid,
@@ -132,6 +227,9 @@ function validateGeneratedReport(markdown, chart = null) {
     missingHeadings,
     sectionWordCounts,
     shortSections,
+    repetitiveSections,
+    sectionEvidence,
+    missingSectionEvidence,
     evidencedPlacements: evidencedPlacements.map(item => item.planet + ' ' + item.sign),
     evidenceCount: evidencedPlacements.length,
     requiredPlacementEvidence
