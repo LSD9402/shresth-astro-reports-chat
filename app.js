@@ -80,11 +80,19 @@ function renderRasi(chart) {
 function renderDasha(chart) {
   const current=chart.dasha.current;
   $('currentDasha').innerHTML=current
-    ? '<span>CURRENT VIMŚOTTARĪ PERIOD</span><strong>'+safe(current.maha)+' Mahādaśā</strong><small>'+safe(current.antara)+' Antardaśā · '+safe(current.mahaStart)+' to '+safe(current.mahaEnd)+'</small>'
-    : '<span>DAŚĀ OVERVIEW</span><strong>'+safe(chart.dasha.birthMahadashaLord)+' at birth</strong><small>Current period is outside the displayed cycle or not determined.</small>';
-  $('dashaTimeline').innerHTML=chart.dasha.periods.slice(0,8).map(period=>
-    '<div class="dasha-row"><strong>'+safe(period.lord)+'</strong><small>'+Number(period.durationYears).toFixed(2)+' years</small><time>'+safe(period.start)+' – '+safe(period.end)+'</time></div>'
-  ).join('');
+    ? '<span>CURRENT VIMŚOTTARĪ PERIOD</span><strong>'+safe(current.maha)+' Mahādaśā</strong><small>'+
+      (current.antara?safe(current.antara)+' Antardaśā':'Antardaśā unavailable')+
+      (current.pratyantara?' · '+safe(current.pratyantara)+' Pratyantardaśā':'')+
+      '<br>'+safe(current.mahaStart)+' to '+safe(current.mahaEnd)+'</small>'
+    : '<span>DAŚĀ OVERVIEW</span><strong>'+safe(chart.dasha.birthMahadashaLord)+' at birth</strong><small>Current period is outside the available timeline or not determined.</small>';
+  $('dashaTimeline').innerHTML=chart.dasha.periods.map(period=>{
+    const sub=(period.subPeriods||[]).map(item=>
+      '<div class="subperiod-row"><strong>'+safe(item.lord)+'</strong><span>'+safe(item.start)+' – '+safe(item.end)+'</span></div>'
+    ).join('');
+    return '<details class="dasha-details"><summary class="dasha-row"><strong>'+safe(period.lord)+'</strong><small>'+
+      Number(period.durationYears).toFixed(2)+' years</small><time>'+safe(period.start)+' – '+safe(period.end)+'</time></summary>'+
+      (sub?'<div class="subperiod-list"><span>Antardasha sequence</span>'+sub+'</div>':'')+'</details>';
+  }).join('');
 }
 function renderYogas(chart) {
   const items=chart.yogas||[];
