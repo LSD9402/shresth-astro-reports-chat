@@ -21,7 +21,7 @@ Configure `QWEN_API_BASE_URL` and `QWEN_API_KEY` in Vercel as encrypted server-s
 
 The local GPU host must remain online for chat and AI reports to work. Use a persistent service, not a temporary Colab runtime. Do not expose an unauthenticated inference port directly to the public internet. See `docs/QWEN_GPU_SETUP.md`.
 
-Vercel AI Gateway support remains optional compatibility code only. It is not the planned provider and must not be enabled unless the owner explicitly changes the architecture.
+Paid inference gateway configuration is not part of the selected architecture. The application uses the owner's local NVIDIA GPU endpoint only.
 
 ## Plan access and payments
 
