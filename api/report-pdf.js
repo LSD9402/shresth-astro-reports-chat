@@ -7,7 +7,8 @@ const {generateReportPdf}=require('../src/pdf-report');
 module.exports=async function(req,res){
  if(req.method!=='POST')return res.status(405).json({ok:false,error:'POST required'});
  const access=await requireFeature(req,res,'report.download');if(!access)return;
- const birth=req.body?.birth;if(!birth)return res.status(400).json({ok:false,code:'BIRTH_REQUIRED',error:'Original birth details are required.'});
+ const birth=req.body?.birth;const providedReport=typeof req.body?.report==='string'&&req.body.report.trim().length>0;const reportId=typeof req.body?.reportId==='string'&&req.body.reportId.trim().length>0;
+ if(!birth||(!providedReport&&!reportId))return res.status(400).json({ok:false,code:'BIRTH_AND_REPORT_REQUIRED',error:'Original birth details and a completed report are required.'});
  let chart;try{chart=calculateChartFromBirthInput(birth);}
  catch(error){const status=error instanceof ChartInputError||error?.statusCode===400?400:500;return res.status(status).json({ok:false,code:'INVALID_BIRTH_DETAILS',error:status===400?error.message:'The server could not recalculate the supplied birth details.'});}
  let report='';
