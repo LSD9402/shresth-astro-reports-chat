@@ -93,6 +93,8 @@ def generate_completion(runtime, tokenizer, torch, lock, messages, max_tokens, t
             add_generation_prompt=True,
             return_tensors="pt",
             return_dict=True,
+            enable_thinking=True,
+            preserve_thinking=False,
         ).to(runtime.device)
         input_tokens = int(inputs["input_ids"].shape[-1])
         available = MAX_SEQ_LEN - input_tokens
@@ -117,7 +119,13 @@ def generate_completion(runtime, tokenizer, torch, lock, messages, max_tokens, t
             generated = runtime.generate(**inputs, **generation_args)
         sequences = generated.sequences if hasattr(generated, "sequences") else generated
         new_tokens = sequences[0][input_tokens:]
-        answer = tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+        raw_answer = tokenizer.decode(new_tokens, skip_special_tokens=False)
+        if "</think>" in raw_answer:
+            # Keep Qwen's internal reasoning private; return only its final answer.
+            raw_answer = raw_answer.rsplit("</think>", 1)[1]
+        elif "<think>" in raw_answer:
+            raise HTTPException(status_code=502, detail="Qwen did not finish its reasoning block; increase the output/context budget and retry.")
+        answer = raw_answer.replace("<|im_end|>", "").replace("<|endoftext|>", "").strip()
         if not answer:
             raise HTTPException(status_code=502, detail="Qwen returned an empty completion.")
         completion_tokens = int(new_tokens.shape[-1])
