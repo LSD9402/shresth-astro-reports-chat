@@ -331,7 +331,7 @@ async function makeReport() {
   reportMarkdown = '';
   $('downloadPdf').disabled = true;
   $('reportMode').textContent='Not generated';
-  setStatus(status,'Checking the Google Colab Qwen GPU service. No report will be substituted if AI is unavailable.');
+  setStatus(status,'Preparing your chart-grounded report. Qwen runs only after you request it.');
   try{
     const statusResponse=await fetch('/api/llm-status');
     const llm=await statusResponse.json().catch(()=>({message:'The AI status endpoint returned an unreadable response.'}));
@@ -341,44 +341,25 @@ async function makeReport() {
       throw unavailable;
     }
 
-    const queued=await postJson('/api/report',{birth:birthInput,profileId:activeProfileId});
-    if(!queued.jobId)throw new Error('The report service did not return a job ID.');
-    const startedAt=Date.now();
-    const maxWaitMs=15*60*1000;
-    let data=null;
-    button.textContent='Report running…';
-    setStatus(status,'Report queued in Google Colab. The page will check progress without keeping one long network request open.');
-
-    while(Date.now()-startedAt<maxWaitMs){
-      await new Promise(resolve=>setTimeout(resolve,4000));
-      const response=await fetch('/api/report-status',{
-        method:'POST',
-        headers:{'content-type':'application/json'},
-        body:JSON.stringify({birth:birthInput,jobId:queued.jobId}),
-        signal:AbortSignal.timeout(15000)
-      });
-      const statusData=await response.json().catch(()=>({error:'The report status endpoint returned an unreadable response.'}));
-      if(!response.ok && response.status!==202){
-        const error=new Error(statusData.error||'The report job could not be checked.');
-        error.code=statusData.code||null;
-        error.quality=statusData.quality||null;
-        throw error;
-      }
-      if(statusData.status==='completed' && typeof statusData.report==='string' && statusData.report.trim()){
-        data=statusData;
-        break;
-      }
-      if(statusData.status==='failed'){
-        throw new Error(statusData.error||'Qwen report generation failed.');
-      }
-      const elapsed=Math.floor((Date.now()-startedAt)/1000);
-      setStatus(status,'Qwen is '+(statusData.status==='queued'?'waiting in the Colab inference queue':'generating the report')+
-        ' · '+elapsed+' seconds elapsed. Keep this page open while the Colab runtime is connected.');
+    button.textContent='Generating report…';
+    setStatus(status,'Your request is being routed to Qwen 3.8 27B. This runs only because you clicked Generate AI report.');
+    const response=await fetch('/api/report',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({birth:birthInput,profileId:activeProfileId}),
+      signal:AbortSignal.timeout(270000)
+    });
+    const result=await response.json().catch(()=>({error:'The report service returned an unreadable response.'}));
+    if(!response.ok||result.ok===false){
+      const error=new Error(result.error||'Qwen could not generate the report.');
+      error.code=result.code||null;
+      error.quality=result.quality||null;
+      throw error;
     }
-
-    if(!data){
-      throw new Error('Report polling reached the 15-minute limit. The Colab job may still be running. Check the Colab runtime before starting another report.');
+    if(result.status!=='completed'||typeof result.report!=='string'||!result.report.trim()){
+      throw new Error('The report service did not return a completed report.');
     }
+    const data=result;
     reportMarkdown = data.report;
     activeReportId=data.reportId||null;
     output.innerHTML=renderMarkdown(data.report);
@@ -403,7 +384,7 @@ async function makeReport() {
     const code=error.code?' ['+error.code+']':'';
     const localReading=' Your calculated chart, personal interpretation and three-day transit reading remain available above; they do not require Colab.';
     const nextStep=error.code==='QWEN_UNREACHABLE'||error.code==='QWEN_UPSTREAM_ERROR'||error.code==='AI_NOT_CONFIGURED'
-      ? ' The AI report service is separate from the chart engine. Restore the Colab HTTPS tunnel and confirm /api/llm-status before retrying.'
+      ? ' The AI report service is separate from the chart engine. Confirm Vercel AI Gateway access and available credits before retrying.'
       : ' Review the report validation details and retry only after correcting the reported issue.';
     setStatus(status,'REPORT NOT GENERATED'+code+': '+error.message+qualityDetail+localReading+nextStep,'is-error');
   }finally{button.disabled=false;button.textContent='Generate AI report';}
@@ -477,7 +458,7 @@ async function sendChat(event) {
   const question=$('question').value.trim(),answer=$('chatAnswer'),button=$('chatForm').querySelector('button[type="submit"]');
   if(!question)return;
   if(!chartData){answer.textContent='Calculate a chart first.';return;}
-  answer.textContent='Sending to Qwen on Colab…';button.disabled=true;
+  answer.textContent='Sending to Qwen 3.8 27B…';button.disabled=true;
   try{
     const data=await postJson('/api/chat',{question,birth:birthInput,history:chatHistory,conversationId:chatConversationId,profileId:activeProfileId});
     if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('Qwen returned an empty answer.');
