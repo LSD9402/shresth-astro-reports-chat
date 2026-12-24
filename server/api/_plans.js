@@ -8,7 +8,10 @@ const PLANS=Object.freeze({
 });
 const PREVIEW_FEATURES=['chart.d1','chart.full','report.generate','report.download','forecast.three_day','chat.ask','profiles.save','history.view'];
 async function accountEntitlements(req){
- if(!db.isConfigured())return {configured:false,authenticated:false,planId:null,features:[],betaAccess:false};
+ if(!db.isConfigured()){
+  const betaAccess=process.env.VERCEL_ENV==='preview'&&process.env.BETA_ACCESS_ENABLED==='true';
+  return {configured:false,authenticated:false,planId:betaAccess?'preview_beta':null,features:betaAccess?PREVIEW_FEATURES:[],betaAccess};
+ }
  const user=await currentUser(req);if(!user)return {configured:true,authenticated:false,planId:null,features:[],betaAccess:false};
  const betaAccess=process.env.VERCEL_ENV==='preview'&&process.env.BETA_ACCESS_ENABLED==='true';
  const result=await db.query("SELECT e.plan_id,e.order_id,e.granted_at FROM astro_entitlements e WHERE e.user_id=$1 AND e.status='active' ORDER BY e.granted_at DESC",[user.id]);
