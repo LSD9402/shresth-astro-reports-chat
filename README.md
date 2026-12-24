@@ -33,6 +33,8 @@ The report is currently generated only when the local Qwen service is available.
 
 ## Local Qwen setup
 
+A local OpenAI-compatible inference adapter for the previously used AirLLM 4.0.1 / Qwen 3.8-27B runtime is included in `local-inference/`. It exposes authenticated `/v1/models` and `/v1/chat/completions` endpoints on loopback, serializes generation requests and supports configurable context/output ceilings. Follow [the local inference setup guide](local-inference/README.md) before configuring the Cloudflare Tunnel.
+
 Configure these as encrypted/sensitive server-side Vercel environment variables:
 - `QWEN_API_BASE_URL`: secured HTTPS OpenAI-compatible `/v1` endpoint exposed by the local NVIDIA GPU host.
 - `QWEN_API_KEY`: bearer token accepted by the inference gateway, when used.
