@@ -10,7 +10,7 @@ Independent Vedic-Jyotish calculator and AI interpretation beta.
 ## Calculation method and validation
 
 - Default conventions: Lahiri/Chitrapaksha, mean Rahu/Ketu, whole-sign houses, Vimshottari with 365.2425 days per year.
-- Birth input is converted to UTC using the explicitly supplied local UTC offset. The user must supply the historical offset applicable on the birth date; automatic IANA timezone and historical DST resolution are not currently enabled in the form.
+- Birth input accepts an IANA timezone (for example, `Asia/Kolkata` or `America/New_York`) and resolves the historical offset for the birth date. Nonexistent and ambiguous daylight-saving wall times are rejected rather than guessed. A fixed UTC offset remains available as a fallback when no IANA timezone is supplied.
 - Unknown birth time uses a local-noon placeholder for time-sensitive sample positions, suppresses Ascendant/houses/Yoga checks and clearly marks the Moon Nakshatra and Dasha provisional.
 - The selected engine repository commits Swiss Ephemeris Moshier comparison fixtures and records three sample cases. This repository adds regression tests against those fixtures. This is bounded validation, not a universal accuracy guarantee.
 - Practitioner review, wider year/location/boundary testing and historical-timezone tests remain required.
