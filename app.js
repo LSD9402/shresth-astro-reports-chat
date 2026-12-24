@@ -500,7 +500,7 @@ async function updateCheckoutStatus(){
 }
 async function checkoutPlan(plan){
  if(!currentUser){openAuth('sign-in');$('checkoutStatus').textContent='Sign in before checkout.';return;}
- const phone=String($('checkoutPhone').value||'').replace(/\\D/g,'');
+ const phone=String($('checkoutPhone').value||'').replace(/\D/g,'');
  try{const d=await postJson('/api/payment/create',{planId:plan,phone});window.location.assign(d.paymentUrl);}
  catch(e){$('checkoutStatus').textContent=e.message;}
 }
