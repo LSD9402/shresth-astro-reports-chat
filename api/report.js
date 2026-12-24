@@ -75,7 +75,7 @@ module.exports = async function (req, res) {
       messages,
       maxTokens: 6500,
       temperature: 0.25,
-      timeoutMs: 54000
+      timeoutMs: 240000
     });
     const quality = validateGeneratedReport(result.answer, req.body.chart);
     if (!quality.valid) {
@@ -112,4 +112,4 @@ module.exports = async function (req, res) {
   }
 };
 
-module.exports.config = { maxDuration: 60 };
+module.exports.config = { maxDuration: 300 };
