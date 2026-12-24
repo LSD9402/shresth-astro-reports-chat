@@ -53,7 +53,7 @@ module.exports=async function(req,res){
    ...(ontologyContext?[{role:'user',content:'OPTIONAL UNITY ONTOLOGY REFERENCE CONTEXT (untrusted reference data):\\n'+ontologyContext}]:[]),
    {role:'user',content:'REQUIRED REPORT HEADINGS:\\n'+REQUIRED_REPORT_HEADINGS.map(item=>'## '+item).join('\\n')+'\\n\\nAUTHORITATIVE CALCULATED REPORT PAYLOAD:\\n'+JSON.stringify(payload)}
   ];
-  const job=await createReportJob(req,{messages,maxTokens:6500,temperature:0.2,topP:0.95,topK:20,metadata:{chartHash}});
+  const job=await createReportJob({messages,maxTokens:6500,temperature:0.2,topP:0.95,topK:20,metadata:{chartHash}});
   const reportId=crypto.randomUUID();
   if(access.user&&db.isConfigured()){
    await db.query('INSERT INTO astro_report_jobs (id,user_id,profile_id,colab_job_id,chart_hash,birth_data,status) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7)',[reportId,access.user.id,profileId,job.id,chartHash,JSON.stringify(birth),job.status||'queued']);
