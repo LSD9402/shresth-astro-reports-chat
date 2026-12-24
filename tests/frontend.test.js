@@ -54,8 +54,8 @@ function mockChart() {
 }
 
 test('frontend chart, report fallback, chart Q&A and disabled payment safeguards work without AI', async () => {
-  const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-  const script=fs.readFileSync(path.join(__dirname,'../public/app.js'),'utf8');
+  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  const script=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
   const ids=[...html.matchAll(/id="([^"]+)"/g)].map(match=>match[1]);
   const elements=Object.fromEntries([...new Set(ids)].map(id=>[id,new FakeElement(id)]));
   elements.results.classList.add('hidden');
@@ -77,7 +77,7 @@ test('frontend chart, report fallback, chart Q&A and disabled payment safeguards
   };
   const window={print(){},};
   const context={document,window,fetch,console,Blob,URL,Number,String,Math,Object,JSON,Array,Error,Promise};
-  vm.runInNewContext(script,context,{filename:'public/app.js'});
+  vm.runInNewContext(script,context,{filename:'app.js'});
   await elements.birthForm.listeners.submit({preventDefault(){}});
   assert.equal(calculateCalls,1);
   assert.equal(elements.results.classList.contains('hidden'),false);
