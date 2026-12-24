@@ -1,12 +1,12 @@
 # Shresth Astro Reports & Chat
 
-A chart-calculation and Vedic Jyotisha interpretation application being developed around a local NVIDIA GPU running Qwen 27B.
+A chart-calculation and Vedic Jyotisha interpretation application being developed around a Google Colab GPU running Qwen 27B.
 
 ## Core architecture
 
 - **Calculation authority:** `@prisri/jyotish@1.1.15` with Lahiri/Chitrapaksha sidereal positions, mean Rahu/Ketu and whole-sign D1 houses.
 - **Chart structures:** D1, the 20 available divisional charts, house lordship, Graha Drishti, Ashtakavarga, Chalit, special Lagnas, Arudha Padas and Vimshottari periods when returned by the engine.
-- **AI interpretation:** Qwen 27B on the owner's local NVIDIA GPU. Vercel hosts only the frontend and lightweight API. The API uses an OpenAI-compatible HTTPS endpoint secured with a bearer token or Cloudflare Access service token. No paid inference gateway is part of the intended architecture.
+- **AI interpretation:** Qwen 3.8-27B runs in the Google Colab GPU runtime using AirLLM 4.0.1. Vercel hosts only the frontend and lightweight API. A named Cloudflare Tunnel and Access Service Auth policy connect Vercel to Colab over HTTPS. No paid inference gateway is part of the intended architecture.
 - **Interpretation boundary:** AI interprets the computed chart payload. It must not recalculate or alter planetary positions, degrees, houses or period dates.
 
 ## Calculation method and accuracy status
@@ -29,20 +29,20 @@ The report API receives the chart's planetary positions, house lords, divisional
 
 A full AI report must contain all ten required analytical sections and pass a minimum 1,500-word completeness gate with at least 50 substantive words under each required heading. The generation prompt targets 1,800–2,600 words. An incomplete Qwen response is rejected; no canned local summary is presented as an AI report.
 
-The report is currently generated only when the local Qwen service is available. Live model quality and end-to-end report generation still require GPU-host testing.
+The report is currently generated only when the Colab Qwen service is available. Live model quality and end-to-end report generation still require GPU-host testing.
 
-## Local Qwen setup
+## Google Colab Qwen setup
 
-A local OpenAI-compatible inference adapter for the previously used AirLLM 4.0.1 / Qwen 3.8-27B runtime is included in `local-inference/`. It exposes authenticated `/v1/models` and `/v1/chat/completions` endpoints on loopback, serializes generation requests and supports configurable context/output ceilings. Follow [the local inference setup guide](local-inference/README.md) before configuring the Cloudflare Tunnel.
+The supported model runtime is Google Colab, not a Windows/local-PC host. Open and run the Colab runtime notebook at colab/Shresth_Qwen_Colab_Runtime.ipynb. It checks the GPU, installs the AirLLM adapter dependencies, starts the OpenAI-compatible inference server, starts the named Cloudflare Tunnel, verifies a real model completion through the public endpoint, and checks Vercel staging.
 
-Configure these as encrypted/sensitive server-side Vercel environment variables:
-- `QWEN_API_BASE_URL`: secured HTTPS OpenAI-compatible `/v1` endpoint exposed by the local NVIDIA GPU host.
-- `QWEN_API_KEY`: bearer token accepted by the inference gateway, when used.
-- `QWEN_MODEL`: exact model ID returned by the endpoint's `/v1/models`.
-- Optional `QWEN_CHAT_MODEL` and `QWEN_REPORT_MODEL`.
-- Optional `QWEN_CF_ACCESS_CLIENT_ID` and `QWEN_CF_ACCESS_CLIENT_SECRET` for Cloudflare Access service authentication.
+One-time Cloudflare setup and Vercel Preview environment variables are documented in docs/QWEN_GPU_SETUP.md. The Vercel server-side variables are:
+- QWEN_API_BASE_URL=https://qwen.<YOUR_DOMAIN>/v1
+- QWEN_API_KEY=<the same bearer key entered in Colab>
+- QWEN_MODEL=shresth-qwen38-27b-q4km
+- QWEN_CF_ACCESS_CLIENT_ID=<Cloudflare Access service-token ID>
+- QWEN_CF_ACCESS_CLIENT_SECRET=<Cloudflare Access service-token secret>
 
-Run `npm run qwen:smoke` on the GPU host or a machine that can reach it. The test checks model IDs and makes actual chat and report completions. Do not expose an unauthenticated inference port to the public internet. See [Qwen GPU setup](docs/QWEN_GPU_SETUP.md).
+Keep the Colab runtime connected while using AI chat and reports. A Colab disconnect stops the model and tunnel; rerun the notebook after reconnecting. Do not expose port 8000 directly, use a temporary Quick Tunnel for the stable Vercel endpoint, or add a paid inference provider.
 
 ## Existing plan definitions — preserve unchanged
 
@@ -54,7 +54,7 @@ Checkout, persistent accounts and server-side entitlement enforcement are not ac
 
 ## Current release status
 
-This repository and Vercel staging deployment are not production-ready. The local GPU endpoint is not configured in Vercel, so live AI chat/report generation is unavailable. Persistent accounts, saved charts, report history, customer storage, subscription enforcement and payment processing are not implemented. Payments remain hard-disabled.
+This repository and Vercel staging deployment are not production-ready. The Colab GPU endpoint is not configured in Vercel, so live AI chat/report generation is unavailable. Persistent accounts, saved charts, report history, customer storage, subscription enforcement and payment processing are not implemented. Payments remain hard-disabled.
 
 Do not advertise calculation accuracy, collect customer payments or onboard paying customers until the production-readiness checklist is satisfied.
 
