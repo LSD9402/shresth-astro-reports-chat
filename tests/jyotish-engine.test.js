@@ -90,6 +90,7 @@ test('expanded chart payload exposes the full 20-chart varga set and supporting 
   }
   assert.equal(chart.houses.length,12);
   assert.ok(chart.houses.every(h=>h.lord && h.sign));
+  assert.ok(chart.houses.every(h=>h.planets.every(name=>['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'].includes(name))));
   assert.ok(chart.vargas.d9.planets.Sun.sign);
   assert.ok(chart.grahaDrishti);
   assert.ok(chart.ashtakavarga);
