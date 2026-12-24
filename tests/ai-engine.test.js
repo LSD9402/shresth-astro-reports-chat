@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const ENV_KEYS = [
   'QWEN_API_BASE_URL', 'QWEN_API_KEY', 'QWEN_MODEL', 'QWEN_CHAT_MODEL',
   'QWEN_REPORT_MODEL', 'QWEN_CF_ACCESS_CLIENT_ID', 'QWEN_CF_ACCESS_CLIENT_SECRET',
-  'VERCEL'
+  'VERCEL', 'VERCEL_ENV'
 ];
 
 function withEnv(values, fn) {
@@ -99,9 +99,22 @@ test('chat and report can use different local model aliases', () => {
 });
 
 
-test('Vercel requires both the Colab bearer key and Cloudflare Access service-token pair', () => {
+test('Vercel Preview accepts bearer-only Quick Tunnel while Production requires Cloudflare Access', () => {
   withEnv({
     VERCEL: '1',
+    VERCEL_ENV: 'preview',
+    QWEN_API_BASE_URL: 'https://quick-tunnel.example.test/v1',
+    QWEN_API_KEY: 'bearer-key'
+  }, () => {
+    const { config, authHeaders } = require('../server/api/_ai-engine');
+    assert.equal(config().configured, true);
+    assert.equal(authHeaders().authorization, 'Bearer bearer-key');
+    assert.equal(config().hasCloudflareAccess, false);
+  });
+
+  withEnv({
+    VERCEL: '1',
+    VERCEL_ENV: 'production',
     QWEN_API_BASE_URL: 'https://qwen.example.test/v1',
     QWEN_API_KEY: 'bearer-key'
   }, () => {
