@@ -6,16 +6,15 @@ const AI_GATEWAY_MODEL = 'alibaba/qwen3.8-27b';
 
 function config() {
   const gatewayKey = String(process.env.AI_GATEWAY_API_KEY || '').trim();
-  const gatewayEnabled = Boolean(gatewayKey);
-  const base = String(
-    process.env.QWEN_API_BASE_URL || (gatewayEnabled ? AI_GATEWAY_BASE_URL : '')
-  ).trim().replace(/\/+$/, '');
+  const selfHostedBase = String(process.env.QWEN_API_BASE_URL || '').trim();
+  const gatewayEnabled = Boolean(gatewayKey && !selfHostedBase);
+  const base = String(selfHostedBase || (gatewayEnabled ? AI_GATEWAY_BASE_URL : '')).trim().replace(/\/+$/, '');
   const modelDefault = gatewayEnabled
     ? String(process.env.AI_GATEWAY_MODEL || AI_GATEWAY_MODEL).trim()
     : String(process.env.QWEN_MODEL || DEFAULT_MODEL).trim();
   const chatModel = String(process.env.QWEN_CHAT_MODEL || modelDefault).trim();
   const reportModel = String(process.env.QWEN_REPORT_MODEL || modelDefault).trim();
-  const key = String(process.env.QWEN_API_KEY || gatewayKey).trim();
+  const key = String(selfHostedBase ? process.env.QWEN_API_KEY || '' : gatewayKey).trim();
 
   return {
     base,
