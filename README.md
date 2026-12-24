@@ -23,9 +23,18 @@ The local GPU host must remain online for chat and AI reports to work. Use a per
 
 Paid inference gateway configuration is not part of the selected architecture. The application uses the owner's local NVIDIA GPU endpoint only.
 
+## Existing customer plans — preserve unchanged
+
+The three existing plan definitions remain the product policy:
+- **Essentials — ₹149:** Core D1 placements and chart summary.
+- **Complete Vedic — ₹499:** D1, D9, Daśā timeline and report.
+- **Premium + Chat — ₹999:** Complete report and AI Q&A when enabled.
+
+These are the current beta plan definitions. Their access rules must not be altered as part of the local-GPU integration. Checkout and entitlement enforcement remain disabled until the payment and account layer is explicitly activated.
+
 ## Plan access and payments
 
-The previously defined product tiers, report entitlements and chat-credit limits remain the application access policy. They are independent of the inference provider. Payment collection remains disabled until the owner approves merchant onboarding and payment verification.
+The tiers are independent of the inference provider. Payment collection remains disabled until the owner approves merchant onboarding and payment verification.
 
 ## Explicitly incomplete
 
