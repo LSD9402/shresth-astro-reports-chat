@@ -32,7 +32,7 @@ test('local NVIDIA GPU endpoint accepts loopback development URL and configured 
     const { config, modelFor } = require('../api/_ai-engine');
     const c = config();
     assert.equal(c.configured, true);
-    assert.equal(c.provider, 'Local NVIDIA GPU (OpenAI-compatible API)');
+    assert.equal(c.provider, 'Google Colab GPU (AirLLM OpenAI-compatible API)');
     assert.equal(c.base, 'http://127.0.0.1:8000/v1');
     assert.equal(modelFor('chat'), 'qwen-local:27b');
     assert.equal(modelFor('report'), 'qwen-local:27b');
