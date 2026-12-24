@@ -62,12 +62,12 @@ test('frontend calculates charts but never substitutes scripted output when Qwen
   elements.name.value='QA Profile';elements.birthDate.value='1990-01-01';elements.birthTime.value='06:30';
   elements.place.value='New Delhi';elements.latitude.value='28.6139';elements.longitude.value='77.209';
   elements.offset.value='330';elements.accuracy.value='exact';
-  let calculateCalls=0,chatCalls=0;
+  let calculateCalls=0,chatCalls=0,chatPayload=null;
   const fetch=async(url,options={})=>{
     if(url==='/api/calculate'){calculateCalls++;return {ok:true,json:async()=>({ok:true,chart:mockChart()})};}
     if(url==='/api/llm-status')return {ok:false,json:async()=>({ok:false,configured:false,message:'not configured'})};
     if(url==='/api/report')return {ok:false,json:async()=>({error:'AI not configured'})};
-    if(url==='/api/chat'){chatCalls++;return {ok:false,json:async()=>({error:'AI not configured'})};}
+    if(url==='/api/chat'){chatCalls++;chatPayload=JSON.parse(options.body);return {ok:false,json:async()=>({error:'AI not configured'})};}
     throw new Error('Unexpected fetch: '+url);
   };
   const document={
@@ -93,6 +93,9 @@ test('frontend calculates charts but never substitutes scripted output when Qwen
   elements.question.value='Tell me about my Moon Nakshatra';
   await elements.chatForm.listeners.submit({preventDefault(){}});
   assert.equal(chatCalls,1);
+  assert.ok(chatPayload.birth);
+  assert.equal(chatPayload.birth.birthDate,'1990-01-01');
+  assert.equal(Object.hasOwn(chatPayload,'chart'),false);
   assert.match(elements.chatAnswer.textContent,/AI ANSWER NOT GENERATED/);
   assert.doesNotMatch(elements.chatAnswer.textContent,/Dhanishta/);
 
