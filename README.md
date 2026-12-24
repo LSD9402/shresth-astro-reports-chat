@@ -19,6 +19,10 @@ A chart-calculation and Vedic Jyotisha interpretation application being develope
 
 See [Calculation model and validation](docs/ALGORITHM.md).
 
+## Chart-data integrity
+
+The browser submits the original birth details to report and chat APIs. Those APIs recalculate the chart on the server for every request; browser-supplied chart JSON is not accepted as authoritative. Qwen receives only the server-computed chart payload. The chart calculation route and report/chat routes share the same validation and time-zone resolver.
+
 ## Report-generation contract
 
 The report API receives the chart's planetary positions, house lords, divisional charts, aspects, Ashtakavarga, rule-library indicators and Vimshottari timeline.
