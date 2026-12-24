@@ -24,7 +24,7 @@ module.exports=async function(req,res){
  const access=await requireFeature(req,res,'chart.d1');
  if(!access)return;
 
- const full=Boolean(access.features?.includes('chart.full'));
+ const full=Boolean(access.betaAccess||access.features?.includes('chart.full'));
  if(!full){
   chart.vargas=chart.vargas?.d1?{d1:chart.vargas.d1}:{};
   chart.positions=(chart.positions||[]).map(({navamsaSign,...item})=>item);
@@ -35,5 +35,5 @@ module.exports=async function(req,res){
   chart.limitations=[...(chart.limitations||[]),'Essentials includes D1 placements and a chart summary. Daśā, Panchanga, strength systems, divisional analysis and AI features require a higher plan.'];
  }
  const personalReading=full?buildPersonalReading(chart):null;
- return res.status(200).json({ok:true,chart,personalReading,access:{features:access.features||['chart.d1']}});
+ return res.status(200).json({ok:true,chart,personalReading,access:{features:access.features||['chart.d1'],fullChart:full,personalReadingIncluded:Boolean(personalReading)}});
 };
