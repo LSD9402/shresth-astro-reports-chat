@@ -5,7 +5,7 @@ let chatHistory = [];
 const $ = (id) => document.getElementById(id);
 const SIGN_NAMES = ['Mesha','Vrishabha','Mithuna','Karka','Simha','Kanya','Tula','Vrischika','Dhanu','Makara','Kumbha','Meena'];
 const SHORT_PLANETS = {Sun:'Su',Moon:'Mo',Mars:'Ma',Mercury:'Me',Jupiter:'Ju',Venus:'Ve',Saturn:'Sa',Rahu:'Ra',Ketu:'Ke'};
-const DEMO_PROFILE = {name:'Test Profile',birthDate:'1990-01-01',birthTime:'06:30',place:'New Delhi, India',latitude:'28.6139',longitude:'77.2090',offset:'330',accuracy:'exact'};
+const DEMO_PROFILE = {name:'Test Profile',birthDate:'1990-01-01',birthTime:'06:30',place:'New Delhi, India',latitude:'28.6139',longitude:'77.2090',offset:'330',timeZone:'Asia/Kolkata',accuracy:'exact'};
 const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chartContext = () => chartData ? {
   profile:chartData.profile, ascendant:chartData.ascendant, moon:chartData.moon,
@@ -224,7 +224,7 @@ $('birthForm').addEventListener('submit',async(event)=>{
   const payload={
     name:$('name').value.trim(),birthDate:$('birthDate').value,birthTime:$('accuracy').value==='unknown'?null:$('birthTime').value,
     place:$('place').value.trim(),latitude:Number($('latitude').value),longitude:Number($('longitude').value),
-    utcOffsetMinutes:Number($('offset').value),timeAccuracy:$('accuracy').value
+    utcOffsetMinutes:Number($('offset').value),timeZone:$('timeZone').value.trim(),timeAccuracy:$('accuracy').value
   };
   try{
     const data=await postJson('/api/calculate',payload);
