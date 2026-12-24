@@ -1,0 +1,60 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  REQUIRED_REPORT_HEADINGS,
+  MIN_REPORT_WORDS,
+  buildReportPayload,
+  validateChartForReport,
+  validateGeneratedReport
+} = require('../src/report-context');
+
+function validChart() {
+  return {
+    profile: { name: 'Test', birthDate: '2000-01-01' },
+    calculation: { ayanamsa: 'Lahiri' },
+    ascendant: { sign: 'Mesha' },
+    moon: { sign: 'Karka', nakshatra: 'Pushya' },
+    positions: ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu']
+      .map(planet => ({ planet, sign: 'Mesha' })),
+    houses: [{ number: 1, sign: 'Mesha', lord: 'Mars', planets: ['Sun'] }],
+    vargas: { d9: { key: 'd9', name: 'D9 Navamsha', planets: { Sun: { sign: 'Simha' } } } },
+    dasha: { system: 'Vimshottari', periods: [] },
+    yogas: [],
+    limitations: []
+  };
+}
+
+test('report context rejects incomplete charts before calling a model', () => {
+  assert.equal(validateChartForReport({}).valid, false);
+  assert.throws(() => buildReportPayload({}), /calculated chart/i);
+  const chart = validChart();
+  chart.positions = chart.positions.slice(0, 8);
+  assert.match(validateChartForReport(chart).error, /nine required/i);
+});
+
+test('report context passes divisional, house and timing evidence to the report generator', () => {
+  const payload = buildReportPayload(validChart());
+  assert.equal(payload.reportType, 'Comprehensive Vedic Jyotisha birth-chart analysis');
+  assert.equal(payload.birthChart.houses[0].lord, 'Mars');
+  assert.ok(payload.divisionalCharts.d9);
+  assert.equal(payload.vimshottari.system, 'Vimshottari');
+  assert.equal(payload.requiredReportStructure.length, REQUIRED_REPORT_HEADINGS.length);
+});
+
+test('report quality gate rejects short reports and missing analytical sections', () => {
+  const tooShort = validateGeneratedReport('## Executive Summary\nA short report.');
+  assert.equal(tooShort.valid, false);
+  assert.ok(tooShort.wordCount < MIN_REPORT_WORDS);
+  assert.ok(tooShort.missingHeadings.length > 0);
+});
+
+test('report quality gate accepts a complete report with all required headings and sufficient depth', () => {
+  const body = 'Chart-specific analysis with cited placements, houses, lords and periods. '.repeat(140);
+  const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\n\n' + body).join('\n\n');
+  const quality = validateGeneratedReport(markdown);
+  assert.equal(quality.valid, true);
+  assert.ok(quality.wordCount >= MIN_REPORT_WORDS);
+  assert.deepEqual(quality.missingHeadings, []);
+});
