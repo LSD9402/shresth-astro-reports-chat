@@ -55,17 +55,17 @@ module.exports=async function(req,res){
    ...history,
    {role:'user',content:'NORMALIZED REQUEST (ASD-STE100-inspired controlled English; best-effort only):\\n'+normalizedPrompt+'\\n\\nORIGINAL REQUEST (authoritative source; preserve its full intent):\\n'+question}
   ];
-  const result=await complete(req,{kind:'chat',messages,maxTokens:1200,temperature:0.2,topP:0.95,topK:20,timeoutMs:36000});
+  const result=await complete(req,{kind:'chat',messages,maxTokens:1200,temperature:0.2,timeoutMs:45000,sessionId:conversationId});
   if(access.user&&db.isConfigured()){
    await db.query('INSERT INTO astro_chat_messages (id,user_id,conversation_id,role,content) VALUES ($1,$2,$3,$4,$5)',[crypto.randomUUID(),access.user.id,conversationId,'user',question]);
    await db.query('INSERT INTO astro_chat_messages (id,user_id,conversation_id,role,content) VALUES ($1,$2,$3,$4,$5)',[crypto.randomUUID(),access.user.id,conversationId,'assistant',result.answer]);
    await db.query("INSERT INTO astro_usage_events (id,user_id,feature,units,metadata) VALUES ($1,$2,'chat.ask',1,$3::jsonb)",[crypto.randomUUID(),access.user.id,JSON.stringify({model:result.model})]);
   }
-  return res.status(200).json({ok:true,answer:result.answer,conversationId,engine:'Qwen 3.8 27B via '+config().provider,model:result.model,usage:result.usage,normalizedPrompt,normalization:'ASD-STE100-inspired; best-effort, not certified',ontologyContextUsed:Boolean(ontologyContext),retrieval:{engine:stair.engine,mode:stair.mode}});
+  return res.status(200).json({ok:true,answer:result.answer,conversationId,engine:'Qwen 3.8 27B via '+config(req).provider,model:result.model,usage:result.usage,normalizedPrompt,normalization:'ASD-STE100-inspired; best-effort, not certified',ontologyContextUsed:Boolean(ontologyContext),retrieval:{engine:stair.engine,mode:stair.mode}});
  }catch(error){
   console.error('AI chat failure',error?.code||'AI_ERROR');
-  const status=error?.code==='AI_NOT_CONFIGURED'?503:error?.code==='QWEN_TIMEOUT'?504:502;
-  return res.status(status).json({ok:false,code:error?.code||'AI_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','QWEN_TIMEOUT'].includes(error.code)?error.message:'The Qwen inference service could not complete this answer. Check the Google Colab runtime, model server and Cloudflare Tunnel.'});
+  const status=error?.status|| (error?.code==='AI_NOT_CONFIGURED'?503:502);
+  return res.status(status).json({ok:false,code:error?.code||'AI_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','AI_TIMEOUT','AI_GATEWAY_CREDITS_REQUIRED','AI_GATEWAY_AUTH_FAILED'].includes(error.code)?error.message:'The Qwen inference service could not complete this answer. Check Vercel AI Gateway availability and billing.'});
  }
 };
 module.exports.config={maxDuration:60};
