@@ -1,6 +1,7 @@
 'use strict';
 
 let chartData = null;
+let birthInput = null;
 let chatHistory = [];
 const $ = (id) => document.getElementById(id);
 const SIGN_NAMES = ['Mesha','Vrishabha','Mithuna','Karka','Simha','Kanya','Tula','Vrischika','Dhanu','Makara','Kumbha','Meena'];
@@ -233,7 +234,7 @@ async function makeReport() {
     if(!statusResponse.ok||!llm.ok){
       throw new Error(llm.message||llm.error||'The configured local Qwen model is not ready.');
     }
-    const data=await postJson('/api/report',{chart:chartContext()});
+    const data=await postJson('/api/report',{birth:birthInput});
     if(typeof data.report!=='string'||!data.report.trim())throw new Error('Qwen returned an empty report.');
     output.innerHTML=renderMarkdown(data.report);
     output.classList.remove('hidden');
@@ -254,7 +255,7 @@ async function sendChat(event) {
   if(!chartData){answer.textContent='Calculate a chart first.';return;}
   answer.textContent='Sending to local Qwen…';button.disabled=true;
   try{
-    const data=await postJson('/api/chat',{question,chart:chartContext(),history:chatHistory});
+    const data=await postJson('/api/chat',{question,birth:birthInput,history:chatHistory});
     if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('Qwen returned an empty answer.');
     answer.textContent=data.answer;
     chatHistory.push({role:'user',content:question},{role:'assistant',content:data.answer});
@@ -299,6 +300,7 @@ $('birthForm').addEventListener('submit',async(event)=>{
   };
   try{
     const data=await postJson('/api/calculate',payload);
+    birthInput={...payload};
     chartData=data.chart;chatHistory=[];
     renderChart(chartData);
     setStatus($('formStatus'),'Your chart has been calculated. Review the result and its method notes below.','is-success');
