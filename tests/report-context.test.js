@@ -55,6 +55,18 @@ test('report quality gate rejects short reports and missing analytical sections'
   assert.ok(tooShort.missingHeadings.length > 0);
 });
 
+test('report quality gate rejects empty or token sections even when total length passes', () => {
+  const chart=validChart();
+  const longBody='Detailed chart interpretation supported by the supplied placements, houses, lords and timing evidence. '.repeat(160);
+  const markdown=REQUIRED_REPORT_HEADINGS.map((heading,index)=>
+    '## '+heading+'\\n\\n'+(index===4?'Brief.':longBody)
+  ).join('\\n\\n');
+  const quality=validateGeneratedReport(markdown,chart);
+  assert.equal(quality.wordCount>=MIN_REPORT_WORDS,true);
+  assert.equal(quality.valid,false);
+  assert.ok(quality.shortSections.some(item=>item.heading===REQUIRED_REPORT_HEADINGS[4]));
+});
+
 test('report quality gate rejects long generic content without chart evidence', () => {
   const body = 'Chart-specific analysis with general traditional symbolism, context and interpretation. '.repeat(140);
   const markdown = REQUIRED_REPORT_HEADINGS.map(heading => '## ' + heading + '\n\n' + body).join('\n\n');
