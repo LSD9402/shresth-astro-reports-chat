@@ -8,9 +8,13 @@ const SHORT_PLANETS = {Sun:'Su',Moon:'Mo',Mars:'Ma',Mercury:'Me',Jupiter:'Ju',Ve
 const DEMO_PROFILE = {name:'Test Profile',birthDate:'1990-01-01',birthTime:'06:30',place:'New Delhi, India',latitude:'28.6139',longitude:'77.2090',offset:'330',timeZone:'Asia/Kolkata',accuracy:'exact'};
 const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chartContext = () => chartData ? {
-  profile:chartData.profile, ascendant:chartData.ascendant, moon:chartData.moon,
-  positions:chartData.positions, yogas:chartData.yogas, dasha:chartData.dasha,
-  calculation:chartData.calculation, limitations:chartData.limitations, timeWarnings:chartData.timeWarnings
+  profile:chartData.profile, calculation:chartData.calculation,
+  ascendant:chartData.ascendant, moon:chartData.moon,
+  positions:chartData.positions, houses:chartData.houses, vargas:chartData.vargas,
+  grahaDrishti:chartData.grahaDrishti, ashtakavarga:chartData.ashtakavarga,
+  chalit:chartData.chalit, specialLagnas:chartData.specialLagnas,
+  arudhaPadas:chartData.arudhaPadas, yogas:chartData.yogas, dasha:chartData.dasha,
+  limitations:chartData.limitations, timeWarnings:chartData.timeWarnings
 } : null;
 
 function setStatus(element, message, kind='') {
