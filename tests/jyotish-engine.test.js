@@ -119,6 +119,8 @@ test('D1, D9 and Vimshottari outputs are internally populated',()=>{
   assert.equal(chart.positions.length,9);
   assert.ok(chart.positions.every(p=>p.navamsaSign));
   assert.ok(chart.moon.nakshatra);
+  assert.equal(chart.yogaAssessment.status,'evaluated');
+  assert.ok(chart.yogaAssessment.message);
   assert.ok(chart.dasha.birthMahadashaLord);
   assert.ok(chart.dasha.current===null || chart.dasha.current.maha);
   for(const p of chart.dasha.periods) assert.ok(p.start && p.end && p.durationYears>0);
