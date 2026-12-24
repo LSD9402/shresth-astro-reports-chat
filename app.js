@@ -131,7 +131,7 @@ function renderBirthPanchanga(chart) {
       '<div class="summary-card"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></div>'
     ).join('')+'</div>'+
     (timeRows.length?'<div class="table-scroll"><table class="data-table"><thead><tr><th>Observable</th><th>Local time</th></tr></thead><tbody>'+
-      timeRows.map(([label,value])=>'<tr><td>'+safe(label)+'</td><td>'+safe(new Date(value).toLocaleString())+'</td></tr>').join('')+
+      timeRows.map(([label,value])=>{let formatted=value;try{formatted=new Intl.DateTimeFormat('en-IN',{timeZone:chart.profile?.timeZone||'UTC',dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}catch(_){}return '<tr><td>'+safe(label)+'</td><td>'+safe(formatted)+'</td></tr>';}).join('')+
       '</tbody></table></div>':'')+
     ((p.sunriseBasedSpecialYogas||[]).length?'<p><strong>Special sunrise Yogas:</strong> '+p.sunriseBasedSpecialYogas.map(safe).join(', ')+'</p>':'');
 }
