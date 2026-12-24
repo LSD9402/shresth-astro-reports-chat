@@ -1,6 +1,7 @@
 'use strict';
 
 const { computeVedicChart } = require('../src/jyotish-engine');
+const { resolveLocalDateTime } = require('../src/timezone');
 
 module.exports = function (req, res) {
   if (req.method !== 'POST') {
@@ -53,9 +54,25 @@ module.exports = function (req, res) {
       return res.status(400).json({ ok: false, error: 'Coordinates or UTC offset are out of range.' });
     }
 
-    const utcInstant = new Date(
-      Date.UTC(year, month - 1, day, hour, minute) - utcOffsetMinutes * 60000
-    ).toISOString();
+    let resolvedTime;
+    if (typeof body.timeZone === 'string' && body.timeZone.trim()) {
+      try {
+        resolvedTime = resolveLocalDateTime({
+          year, month, day, hour, minute,
+          timeZone: body.timeZone.trim()
+        });
+      } catch (timeZoneError) {
+        return res.status(400).json({ ok: false, error: timeZoneError.message });
+      }
+    } else {
+      resolvedTime = {
+        utcInstant: new Date(
+          Date.UTC(year, month - 1, day, hour, minute) - utcOffsetMinutes * 60000
+        ).toISOString(),
+        utcOffsetMinutes,
+        timeZone: null
+      };
+    }
 
     const chart = computeVedicChart({
       ...body,
@@ -64,8 +81,9 @@ module.exports = function (req, res) {
       timeAccuracy: accuracy,
       latitude,
       longitude,
-      utcOffsetMinutes,
-      utcInstant
+      utcOffsetMinutes: resolvedTime.utcOffsetMinutes,
+      timeZone: resolvedTime.timeZone,
+      utcInstant: resolvedTime.utcInstant
     });
 
     return res.status(200).json({ ok: true, chart });
