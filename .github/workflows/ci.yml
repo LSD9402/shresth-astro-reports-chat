@@ -24,4 +24,5 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run check
       - run: python -m py_compile local-inference/server.py
+      - run: python -m json.tool colab/Shresth_Qwen_Colab_Runtime.ipynb > /dev/null
       - run: npm test
