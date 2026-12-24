@@ -269,5 +269,6 @@ module.exports = {
   wordCount,
   validateChartForReport,
   buildReportPayload,
+  fingerprintReportChart,
   validateGeneratedReport
 };
