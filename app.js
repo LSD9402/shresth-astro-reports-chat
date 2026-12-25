@@ -443,7 +443,7 @@ async function sendChat(event) {
   const question=$('question').value.trim(),answer=$('chatAnswer'),button=$('chatForm').querySelector('button[type="submit"]');
   if(!question)return;
   if(!chartData){answer.textContent='Calculate a chart first.';return;}
-  answer.textContent='Sending to DeepSeek via Strata 3.8 27B…';button.disabled=true;
+  answer.textContent='Sending to DeepSeek-V4.1-Flash-1214 via Strata…';button.disabled=true;
   try{
     const data=await postJson('/api/chat',{question,birth:birthInput,history:chatHistory,conversationId:chatConversationId,profileId:activeProfileId});
     if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('DeepSeek via Strata returned an empty answer.');
