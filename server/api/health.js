@@ -9,7 +9,9 @@ module.exports = function (req, res) {
     runtime: process.version,
     checks: { staticFrontend: 'served', apiFunctions: 'active' },
     configuration: {
-      qwenEndpointConfigured: Boolean(ai.configured),
+      deepseekEndpointConfigured: Boolean(ai.configured),
+      aiProvider: ai.provider,
+      model: ai.model,
       unityOntologyConfigured: Boolean(process.env.UNITY_ONTOLOGY_MCP_URL),
       promptNormalizer: 'ASD-STE100-inspired'
     }
