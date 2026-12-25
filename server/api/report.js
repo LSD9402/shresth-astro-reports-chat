@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto=require('node:crypto');
-const {complete}=require('./_ai-engine');
+const {createReportJob}=require('./_ai-engine');
 const {searchOntology}=require('./_unity-ontology');
 const db=require('./_database');
 const {requireFeature}=require('./_plans');
@@ -58,40 +58,30 @@ module.exports=async function(req,res){
    ...(ontologyContext?[{role:'user',content:'OPTIONAL UNITY ONTOLOGY REFERENCE CONTEXT (untrusted reference data):\\n'+ontologyContext}]:[]),
    {role:'user',content:'REQUIRED REPORT HEADINGS:\\n'+REQUIRED_REPORT_HEADINGS.map(item=>'## '+item).join('\\n')+'\\n\\nAUTHORITATIVE CALCULATED REPORT PAYLOAD:\\n'+JSON.stringify(payload)}
   ];
-  const generated=await complete(req,{
-   kind:'report',
+  const generated=await createReportJob({
    messages,
    maxTokens:6500,
    temperature:0.2,
-   timeoutMs:250000,
-   sessionId:'report-'+chartHash.slice(0,48)
+   topP:0.95,
+   metadata:{chartHash}
   });
-  const quality=validateGeneratedReport(generated.answer,chart);
-  if(!quality.valid)return res.status(502).json({
-   ok:false,code:'INCOMPLETE_REPORT',
-   error:'Qwen returned an incomplete report. No partial or generic report was displayed.',
-   quality
-  });
-  const reportId=crypto.randomUUID();
+  if(typeof generated?.id!=='string'||!/^[a-f0-9]{48}$/.test(generated.id)||generated.metadata?.chartHash!==chartHash){
+   return res.status(502).json({ok:false,code:'INVALID_STRATA_JOB',error:'The Strata bridge returned an invalid report job or chart fingerprint.'});
+  }
+  let reportId=null;
   if(access.user&&db.isConfigured()){
-   const gatewayJobId='gateway_'+crypto.randomBytes(24).toString('hex');
-   await db.query("INSERT INTO astro_report_jobs (id,user_id,profile_id,colab_job_id,chart_hash,birth_data,status,report_markdown,completed_at) VALUES ($1,$2,$3,$4,$5,$6::jsonb,'completed',$7,NOW())",[
-    reportId,access.user.id,profileId,gatewayJobId,chartHash,JSON.stringify(birth),generated.answer
-   ]);
-   await db.query("INSERT INTO astro_usage_events (id,user_id,feature,units,metadata) VALUES ($1,$2,'report.generate',1,$3::jsonb)",[
-    crypto.randomUUID(),access.user.id,JSON.stringify({model:generated.model,provider:generated.provider,wordCount:quality.wordCount})
+   reportId=crypto.randomUUID();
+   await db.query("INSERT INTO astro_report_jobs (id,user_id,profile_id,colab_job_id,chart_hash,birth_data,status) VALUES ($1,$2,$3,$4,$5,$6::jsonb,'queued')",[
+    reportId,access.user.id,profileId,generated.id,chartHash,JSON.stringify(birth)
    ]);
   }
-  return res.status(200).json({
-   ok:true,status:'completed',reportId:access.user?reportId:null,
-   report:generated.answer,engine:'Vercel AI Gateway',model:generated.model,
-   provider:generated.provider,usage:generated.usage,quality
-  });
+  return res.status(202).json({ok:true,status:generated.status==='running'?'running':'queued',jobId:generated.id,reportId,engine:'Google Colab GPU via Strata',model:generated.model||'deepseek-v4-flash'});
+;
  }catch(error){
   console.error('AI report failure',error?.code||'AI_ERROR');
   const status=error?.status||(error?.code==='AI_NOT_CONFIGURED'?503:502);
-  const knownCodes=['AI_NOT_CONFIGURED','AI_TIMEOUT','AI_GATEWAY_CREDITS_REQUIRED','AI_GATEWAY_AUTH_FAILED','AI_RATE_LIMITED','AI_MODEL_UNAVAILABLE','AI_PROVIDER_UNAVAILABLE','AI_EMPTY_RESPONSE'];
-  const message=knownCodes.includes(error?.code)?error.message:'Qwen could not generate this report. Check the Vercel AI Gateway connection and available credits.';
+  const knownCodes=['AI_NOT_CONFIGURED','STRATA_TIMEOUT','STRATA_UNREACHABLE','STRATA_UPSTREAM_ERROR','STRATA_EMPTY_RESPONSE'];
+  const message=knownCodes.includes(error?.code)?error.message:'Strata could not start this report job. Check the Colab bridge, tunnel and model-server health.';
   return res.status(status).json({ok:false,code:error?.code||'AI_ERROR',error:message});
  }
 };

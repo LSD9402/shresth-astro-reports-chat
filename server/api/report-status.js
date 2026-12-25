@@ -31,20 +31,20 @@ module.exports=async function(req,res){
   }
   if(job.status==='failed'){
    if(access.user&&db.isConfigured())await db.query("UPDATE astro_report_jobs SET status='failed' WHERE id=$1",[reportRow.id]);
-   return res.status(502).json({ok:false,status:'failed',jobId,code:job.error?.code||'QWEN_JOB_FAILED',error:job.error?.message||'The Qwen report job failed inside the Colab runtime.'});
+   return res.status(502).json({ok:false,status:'failed',jobId,code:job.error?.code||'STRATA_JOB_FAILED',error:job.error?.message||'The Strata report job failed inside the Colab runtime.'});
   }
-  if(job.status!=='completed'||typeof job.result?.answer!=='string'||!job.result.answer.trim())return res.status(502).json({ok:false,code:'INVALID_QWEN_JOB_RESULT',error:'The Colab runtime returned an invalid report-job result.'});
+  if(job.status!=='completed'||typeof job.result?.answer!=='string'||!job.result.answer.trim())return res.status(502).json({ok:false,code:'INVALID_STRATA_JOB_RESULT',error:'The Colab runtime returned an invalid report-job result.'});
   const quality=validateGeneratedReport(job.result.answer,chart);
-  if(!quality.valid)return res.status(502).json({ok:false,code:'INCOMPLETE_REPORT',error:'Qwen returned an incomplete report. No partial or canned report was displayed.',quality});
+  if(!quality.valid)return res.status(502).json({ok:false,code:'INCOMPLETE_REPORT',error:'Strata returned an incomplete report. No partial or canned report was displayed.',quality});
   if(access.user&&db.isConfigured()){
    await db.query("UPDATE astro_report_jobs SET status='completed',report_markdown=$1,completed_at=NOW() WHERE id=$2",[job.result.answer,reportRow.id]);
    await db.query("INSERT INTO astro_usage_events (id,user_id,feature,units,metadata) VALUES ($1,$2,'report.generate',1,$3::jsonb)",[require('node:crypto').randomUUID(),access.user.id,JSON.stringify({jobId,wordCount:quality.wordCount})]);
   }
-  return res.status(200).json({ok:true,status:'completed',jobId,reportId:reportRow?.id||null,report:job.result.answer,engine:'Google Colab GPU',model:job.result.model,usage:job.result.usage,quality});
+  return res.status(200).json({ok:true,status:'completed',jobId,reportId:reportRow?.id||null,report:job.result.answer,engine:'Google Colab GPU via Strata',model:job.result.model,usage:job.result.usage,quality});
  }catch(error){
-  console.error('Report job status failure',error?.code||'QWEN_JOB_STATUS_ERROR');
-  const status=error?.code==='AI_NOT_CONFIGURED'?503:error?.code==='QWEN_TIMEOUT'?504:error?.status===404?410:error?.status===429?429:502;
-  return res.status(status).json({ok:false,code:error?.code||'QWEN_JOB_STATUS_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','QWEN_TIMEOUT','QWEN_UNREACHABLE','QWEN_UPSTREAM_ERROR'].includes(error.code)?error.message:'The report status could not be retrieved from the Colab runtime.'});
+  console.error('Report job status failure',error?.code||'STRATA_JOB_STATUS_ERROR');
+  const status=error?.code==='AI_NOT_CONFIGURED'?503:error?.code==='STRATA_TIMEOUT'?504:error?.status===404?410:error?.status===429?429:502;
+  return res.status(status).json({ok:false,code:error?.code||'STRATA_JOB_STATUS_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','STRATA_TIMEOUT','STRATA_UNREACHABLE','STRATA_UPSTREAM_ERROR'].includes(error.code)?error.message:'The report status could not be retrieved from the Colab runtime.'});
  }
 };
 module.exports.config={maxDuration:30};

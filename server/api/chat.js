@@ -61,11 +61,11 @@ module.exports=async function(req,res){
    await db.query('INSERT INTO astro_chat_messages (id,user_id,conversation_id,role,content) VALUES ($1,$2,$3,$4,$5)',[crypto.randomUUID(),access.user.id,conversationId,'assistant',result.answer]);
    await db.query("INSERT INTO astro_usage_events (id,user_id,feature,units,metadata) VALUES ($1,$2,'chat.ask',1,$3::jsonb)",[crypto.randomUUID(),access.user.id,JSON.stringify({model:result.model})]);
   }
-  return res.status(200).json({ok:true,answer:result.answer,conversationId,engine:'Qwen 3.8 27B via '+config(req).provider,model:result.model,usage:result.usage,normalizedPrompt,normalization:'ASD-STE100-inspired; best-effort, not certified',ontologyContextUsed:Boolean(ontologyContext),retrieval:{engine:stair.engine,mode:stair.mode}});
+  return res.status(200).json({ok:true,answer:result.answer,conversationId,engine:'DeepSeek-V4.1-Flash-1214 via '+config().provider,model:result.model,usage:result.usage,normalizedPrompt,normalization:'ASD-STE100-inspired; best-effort, not certified',ontologyContextUsed:Boolean(ontologyContext),retrieval:{engine:stair.engine,mode:stair.mode}});
  }catch(error){
   console.error('AI chat failure',error?.code||'AI_ERROR');
   const status=error?.status|| (error?.code==='AI_NOT_CONFIGURED'?503:502);
-  return res.status(status).json({ok:false,code:error?.code||'AI_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','AI_TIMEOUT','AI_GATEWAY_CREDITS_REQUIRED','AI_GATEWAY_AUTH_FAILED'].includes(error.code)?error.message:'The Qwen inference service could not complete this answer. Check Vercel AI Gateway availability and billing.'});
+  return res.status(status).json({ok:false,code:error?.code||'AI_ERROR',error:error?.message&&['AI_NOT_CONFIGURED','AI_TIMEOUT','AI_GATEWAY_CREDITS_REQUIRED','AI_GATEWAY_AUTH_FAILED'].includes(error.code)?error.message:'The DeepSeek via Strata inference service could not complete this answer. Check the Colab Strata bridge, Cloudflare tunnel and model-server health.'});
  }
 };
 module.exports.config={maxDuration:60};

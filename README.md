@@ -6,8 +6,8 @@ An original Vedic-Jyotisha calculation, reporting and chart-grounded chat produc
 
 - Chart computation uses pinned @prisri/jyotish 1.1.15, Lahiri/Chitrapaksha sidereal positions, mean nodes, whole-sign D1 houses, divisional charts, Vimshottari and supporting observables.
 - Reference validation includes 33 committed D1 Swiss Ephemeris/Moshier comparison fixtures with numerical tolerances. This is a bounded validation set, not a universal accuracy guarantee.
-- Interpretation evidence is prepared deterministically on the server. Qwen explains supplied facts only. The model cannot change calculated planets, houses, degrees or Dasha dates.
-- The model runs on Google Colab GPU using AirLLM 4.0.1 and Qwen/Qwen3.8-27B. It does not run on the user's PC or on Vercel. Vercel connects through a named Cloudflare Tunnel protected by Access Service Auth and a separate bearer key. No paid hosted inference service is used.
+- Interpretation evidence is prepared deterministically on the server. DeepSeek explains supplied facts only and cannot rewrite calculated positions, degrees, houses or Dasha dates. The model cannot change calculated planets, houses, degrees or Dasha dates.
+- The model runs on Google Colab T4 using Strata v0.2.40 and DeepSeek-V4.1-Flash-1214 (ISTA-DASLab GSQ-RCO-IQ1_S). Strata uses a hot expert pool in VRAM, host RAM overflow and SSD-backed expert reads. Vercel connects through an authenticated bridge and HTTPS tunnel. No DeepSeek/Strata fallback or hosted inference fallback is used.
 - Reports use queued generation, evidence/completeness checks, server-generated PDF and account history when PostgreSQL is configured.
 - Retrieval implements deterministic table-of-contents-aware routing. It is labelled STAIR-style; a trained IBM STAIR generator has not been trained or deployed.
 - Customer systems include PostgreSQL-backed accounts, email verification, password recovery, profiles, chart/report/chat history, entitlements and account export/deletion. PostgreSQL and Resend must be configured before accounts can be used.
@@ -19,17 +19,17 @@ An original Vedic-Jyotisha calculation, reporting and chart-grounded chat produc
 |---|---:|---|
 | Essentials | ₹149 | D1 placements and chart summary |
 | Complete Vedic | ₹499 | Full chart, report, PDF and saved history |
-| Premium + Chat | ₹999 | Complete Vedic plus Qwen chart Q&A |
+| Premium + Chat | ₹999 | Complete Vedic plus DeepSeek/Strata chart Q&A |
 
 Prices are fixed server-side. Client-provided amounts are ignored.
 
 ## Google Colab setup
 
-Open colab/Shresth_Qwen_Colab_Runtime.ipynb in Colab, select a GPU runtime, and run the notebook. It verifies CUDA, clones the product branch, installs AirLLM and the API, starts Qwen and the named tunnel together, waits for model readiness, tests the secured public model endpoint, and can test Vercel Preview.
+Open `colab/Shresth_Strata_DeepSeek_Colab_Runtime.ipynb` in Google Colab and select a T4 GPU runtime. The notebook mounts Drive, checks available capacity and Drive I/O, installs the pinned Strata v0.2.40 release with an installer SHA-256 check, runs `strata launch --plan` for the exact DeepSeek-V4.1-Flash-1214 GSQ-RCO-IQ1_S build, and waits for an explicit download confirmation before launching. It then starts the authenticated OpenAI-compatible bridge and a Cloudflare HTTPS tunnel, and runs a real inference smoke test.
 
-Use checkpoint Qwen/Qwen3.8-27B and application alias shresth-qwen38-27b-q4km. The alias is not the checkpoint name. The long informal model suffix in the original brief is not treated as an official model identifier.
+The Quick Tunnel URL is temporary and changes when Colab restarts. Use it only for Vercel Preview. Production requires a named Cloudflare Tunnel and Access Service Auth. Colab disconnections stop Strata and the bridge; model files persist only if the Drive mount remains available.
 
-Colab runtimes can disconnect. If the notebook stops, the model and tunnel stop too. Restart the notebook to reconnect. No hosted inference fallback is used.
+Vercel Preview variables: `STRATA_API_BASE_URL` (the Quick Tunnel URL with `/v1`), `STRATA_API_KEY`, and `STRATA_MODEL=deepseek-v4-flash`. Production also requires `STRATA_CF_ACCESS_CLIENT_ID` and `STRATA_CF_ACCESS_CLIENT_SECRET`.
 
 ## Environment
 
