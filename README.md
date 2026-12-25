@@ -6,8 +6,8 @@ An original Vedic-Jyotisha calculation, reporting and chart-grounded chat produc
 
 - Chart computation uses pinned @prisri/jyotish 1.1.15, Lahiri/Chitrapaksha sidereal positions, mean nodes, whole-sign D1 houses, divisional charts, Vimshottari and supporting observables.
 - Reference validation includes 33 committed D1 Swiss Ephemeris/Moshier comparison fixtures with numerical tolerances. This is a bounded validation set, not a universal accuracy guarantee.
-- Interpretation evidence is prepared deterministically on the server. DeepSeek explains supplied facts only and cannot rewrite calculated positions, degrees, houses or Dasha dates. The model cannot change calculated planets, houses, degrees or Dasha dates.
-- The model runs on Google Colab T4 using Strata v0.2.41 and DeepSeek-V4.1-Flash-1214 (ISTA-DASLab GSQ-RCO-IQ1_S). Strata uses a hot expert pool in VRAM, host RAM overflow and SSD-backed expert reads. Vercel connects through an authenticated bridge and HTTPS tunnel. No Qwen fallback or hosted inference fallback is used.
+- Interpretation evidence is prepared deterministically on the server. DeepSeek explains supplied facts only and cannot rewrite calculated positions, degrees, houses or Dasha dates.
+- The model runs on Google Colab T4 using Strata v0.2.41 and DeepSeek-V4.1-Flash-1214 (ISTA-DASLab GSQ-RCO-IQ1_S). v0.2.41 is pinned because it fixes the DeepSeek CLI argument regression in upstream issues #11110/#11095. v0.2.42 is newer and still lists the DeepSeek family, but a DSpark argument-order issue has been reported for tight-memory plans (#11479), so this T4 setup keeps v0.2.41 until the newer path is validated. Strata uses a hot expert pool in VRAM, host RAM overflow and SSD-backed expert reads. Vercel connects through an authenticated bridge and HTTPS tunnel. No Qwen fallback or hosted inference fallback is used.
 - Reports use queued generation, evidence/completeness checks, server-generated PDF and account history when PostgreSQL is configured.
 - Retrieval implements deterministic table-of-contents-aware routing. It is labelled STAIR-style; a trained IBM STAIR generator has not been trained or deployed.
 - Customer systems include PostgreSQL-backed accounts, email verification, password recovery, profiles, chart/report/chat history, entitlements and account export/deletion. PostgreSQL and Resend must be configured before accounts can be used.
@@ -25,7 +25,7 @@ Prices are fixed server-side. Client-provided amounts are ignored.
 
 ## Google Colab setup
 
-Open `colab/Shresth_Strata_DeepSeek_Colab_Runtime.ipynb` in Google Colab and select a T4 GPU runtime. The notebook mounts Drive, checks available capacity and Drive I/O, installs the pinned Strata v0.2.41 release with an installer SHA-256 check, runs `strata launch --plan` for the exact DeepSeek-V4.1-Flash-1214 GSQ-RCO-IQ1_S build, and waits for an explicit download confirmation before launching. It then starts the authenticated OpenAI-compatible bridge and a Cloudflare HTTPS tunnel, and runs a real inference smoke test.
+Open `colab/Shresth_Strata_DeepSeek_Colab_Runtime.ipynb` in Google Colab and select a T4 GPU runtime. The notebook mounts Drive, checks available capacity and I/O, installs the pinned Strata v0.2.41 release with an installer SHA-256 check, runs `strata launch --plan` for the exact DeepSeek-V4.1-Flash-1214 GSQ-RCO-IQ1_S build, and waits for explicit download confirmation before launching. It then starts the authenticated OpenAI-compatible bridge and a Cloudflare HTTPS tunnel, and runs a real inference smoke test.
 
 The Quick Tunnel URL is temporary and changes when Colab restarts. Use it only for Vercel Preview. Production requires a named Cloudflare Tunnel and Access Service Auth. Colab disconnections stop Strata and the bridge; model files persist only if the Drive mount remains available.
 
